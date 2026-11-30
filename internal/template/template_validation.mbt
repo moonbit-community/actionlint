@@ -19,9 +19,9 @@ fn validate_template_expr(
     for i in 0..<tokens.length() {
       let token = tokens[i]
       if token.has_prefix("(") && template_parenthesis(token) is Some(end) {
-        let suffix = token[end + 1:].to_owned()
+        let suffix = token[end + 1:]
         if suffix != "" &&
-          !@matching.regex_match("^(\\.[A-Za-z_][A-Za-z_0-9]*)+$", suffix) {
+          re"^(\.[A-Za-z_][A-Za-z_0-9]*)+$".execute(suffix) is None {
           raise CliError("invalid field chain after parenthesized expression")
         }
         validate_template_expr(token[1:end].to_owned(), variables)

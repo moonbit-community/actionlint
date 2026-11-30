@@ -14,7 +14,7 @@ pub fn parse_yaml_number(
     )
   }
   if integer {
-    if !@matching.regex_match("^[+-]?[0-9]+$", value) {
+    if re"^[+\-]?[0-9]+$".execute(value) is None {
       invalid(value, function, "invalid syntax")
     }
     let number = @string.parse_int64(value, radix=10) catch {
@@ -27,10 +27,10 @@ pub fn parse_yaml_number(
   }
   let number = @string.parse_double(value) catch {
     _ => {
-      let numeric = @matching.regex_match(
-        "^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$",
-        value.replace_all(old="_", new=""),
-      )
+      let numeric = re"^[+\-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+\-]?[0-9]+)?$".execute(
+          value.replace_all(old="_", new=""),
+        )
+        is Some(_)
       invalid(
         value,
         function,
@@ -57,10 +57,10 @@ pub fn parse_yaml_number(
 
 ///|
 fn yaml_timestamp(value : String) -> Bool {
-  if !@matching.regex_match(
-      "^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}([Tt ][0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}([.,][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?)?$",
+  if re"^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}([Tt ][0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}([.,][0-9]+)?(Z|[+\-][0-9]{2}:[0-9]{2})?)?$".execute(
       value,
-    ) {
+    )
+    is None {
     return false
   }
   let date = value
