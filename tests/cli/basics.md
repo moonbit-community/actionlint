@@ -177,7 +177,7 @@ $ moonx cli/cat@0.2.4 fixtures/invalid.yaml | NO_COLOR=1 moonx moonbit-community
 @STDOUT (empty)
 @STDERR (empty)
 
-$ moonx cli/cat@0.2.4 fixtures/invalid.yaml | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -ignore unknown -ignore constant -ignore 'unknown Webhook' -
+$ moonx cli/cat@0.2.4 fixtures/invalid.yaml | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -ignore unknown -ignore constant -ignore unknown -
 @STDOUT (empty)
 @STDERR (empty)
 ```
@@ -193,7 +193,7 @@ from `cat` when actionlint exits early.
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -ignore '[' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "[": error parsing regexp: missing closing ]: `[`
+invalid regular expression for ignore pattern "[": ParserError at position 0: Unclosed character class
 [3]
 
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -format '{{' -

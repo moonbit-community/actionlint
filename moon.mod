@@ -28,5 +28,4 @@ description = "A MoonBit CLI port of actionlint 1.7.12 for native and wasm"
 import {
   "moonbitlang/async@0.22.5",
   "moonbit-community/yaml@0.0.10",
-  "moonbitlang/regexp@0.3.6",
 }

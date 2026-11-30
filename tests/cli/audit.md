@@ -1366,35 +1366,41 @@ $ moonx ./support/driver.mbtx run audit 142
 ## audit:regex:(?i)label
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 143 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?i)label' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?i)label' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?i)label": ParserError at position 1: Unexpected character
+[3]
 ```
 
 ## audit:regex:(?s)label
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 144 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?s)label' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?s)label' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?s)label": ParserError at position 1: Unexpected character
+[3]
 ```
 
 ## audit:regex:(?m)label
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 145 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?m)label' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?m)label' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?m)label": ParserError at position 1: Unexpected character
+[3]
 ```
 
 ## audit:regex:\p{Greek}
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 146 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\p{Greek}' -
-@STDOUT
-<stdin>:4:14: label "foobar" is unknown. available labels are "windows-latest", "windows-latest-8-cores", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "ubuntu-slim", "ubuntu-latest", "ubuntu-latest-4-cores", "ubuntu-latest-8-cores", "ubuntu-latest-16-cores", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "macos-latest", "macos-latest-xlarge", "macos-latest-large", "macos-26-intel", "macos-26-xlarge", "macos-26-large", "macos-26", "macos-15-intel", "macos-15-xlarge", "macos-15-large", "macos-15", "macos-14-xlarge", "macos-14-large", "macos-14", "self-hosted", "x64", "arm", "arm64", "linux", "macos", "windows". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file [runner-label]
-@STDERR (empty)
-[1]
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\p{Greek}' -
+@STDOUT (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\p{Greek}": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
 ## audit:regex:[[:alpha:]]
@@ -1408,9 +1414,11 @@ $ moonx ./support/driver.mbtx input fixtures/audit.json 147 | NO_COLOR=1 moonx m
 ## audit:regex:(?P<word>label)
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 148 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?P<word>label)' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?P<word>label)' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?P<word>label)": ParserError at position 1: Unexpected character
+[3]
 ```
 
 ## audit:regex:(?<word>label)
@@ -1427,7 +1435,7 @@ $ moonx ./support/driver.mbtx input fixtures/audit.json 149 | NO_COLOR=1 moonx m
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'label(?=x)' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "label(?=x)": error parsing regexp: invalid or unsupported Perl syntax: `(?=`
+invalid regular expression for ignore pattern "label(?=x)": ParserError at position 5: Unsupported lookahead assertion
 [3]
 ```
 
@@ -1437,7 +1445,7 @@ invalid regular expression for ignore pattern "label(?=x)": error parsing regexp
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(label)\1' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "(label)\\1": error parsing regexp: invalid escape sequence: `\1`
+invalid regular expression for ignore pattern "(label)\\1": ParserError at position 7: Invalid escape sequence
 [3]
 ```
 
@@ -1445,34 +1453,38 @@ invalid regular expression for ignore pattern "(label)\\1": error parsing regexp
 
 ```mooncram moonbit-community/actionlint
 $ moonx ./support/driver.mbtx input fixtures/audit.json 152 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'a{01}' -
-@STDOUT
-<stdin>:4:14: label "foobar" is unknown. available labels are "windows-latest", "windows-latest-8-cores", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "ubuntu-slim", "ubuntu-latest", "ubuntu-latest-4-cores", "ubuntu-latest-8-cores", "ubuntu-latest-16-cores", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "macos-latest", "macos-latest-xlarge", "macos-latest-large", "macos-26-intel", "macos-26-xlarge", "macos-26-large", "macos-26", "macos-15-intel", "macos-15-xlarge", "macos-15-large", "macos-15", "macos-14-xlarge", "macos-14-large", "macos-14", "self-hosted", "x64", "arm", "arm64", "linux", "macos", "windows". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file [runner-label]
+@STDOUT (empty)
 @STDERR (empty)
-[1]
 ```
 
 ## audit:regex:(?U)a+
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 153 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?U)a+' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?U)a+' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?U)a+": ParserError at position 1: Unexpected character
+[3]
 ```
 
 ## audit:regex:[a-z&&b]
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 154 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '[a-z&&b]' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '[a-z&&b]' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "[a-z&&b]": ParserError at position 4: Unsupported character class set expression
+[3]
 ```
 
 ## audit:regex:\z
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/audit.json 155 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\z' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\z' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\z": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
 ## audit:regex:[
@@ -1481,7 +1493,7 @@ $ moonx ./support/driver.mbtx input fixtures/audit.json 155 | NO_COLOR=1 moonx m
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '[' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "[": error parsing regexp: missing closing ]: `[`
+invalid regular expression for ignore pattern "[": ParserError at position 0: Unclosed character class
 [3]
 ```
 
@@ -1491,7 +1503,7 @@ invalid regular expression for ignore pattern "[": error parsing regexp: missing
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\C' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "\\C": error parsing regexp: invalid escape sequence: `\C`
+invalid regular expression for ignore pattern "\\C": ParserError at position 0: Invalid escape sequence
 [3]
 ```
 

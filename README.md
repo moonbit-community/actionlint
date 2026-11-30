@@ -74,6 +74,23 @@ in Python steps are still checked. Pyflakes is no longer invoked and its
 diagnostics are no longer reported. Help text, verbose/debug logs, `allKinds`,
 and the SARIF rule list no longer include this integration.
 
+### Diagnostic ignore patterns
+
+`-ignore` and `paths.*.ignore` in the YAML config use MoonBit's standard-library
+regex syntax. Existing Go/RE2 ignore patterns may need to be updated.
+
+- Use `(?i:pattern)` for case-insensitive matching.
+- Use character classes such as `[a-z]`, `[^a-z]`, or `[[:digit:]]` in place
+  of Go shorthands such as `\d`. POSIX character classes are ASCII-based. Escape
+  a literal dash inside a class as `\-`.
+- A dot (`.`) matches any character, including a newline.
+- Each counted quantifier has a limit of 256. For example, `x{256}` is valid
+  and `x{257}` returns a pattern error.
+
+Each pattern is searched within the diagnostic message. Repeat `-ignore` to
+apply multiple patterns. YAML ignores apply only to files matching the
+corresponding path glob. Invalid patterns return exit code `3`.
+
 ## Validation
 
 The Markdown CLI tests require a MoonBit toolchain with `moon testcli`.
@@ -177,11 +194,6 @@ local reusable workflow references. The existing 24 stricter-validation
 differences retain both sets of expectations and their reasons; Pyflakes removal
 differences are recorded separately.
 
-Regular expressions are validated and translated from Go/RE2 syntax before being
-passed to MoonBit regexp. Support includes POSIX classes, pinned Unicode 15.0.0
-category/script data, flag scopes, anchors, quoting, and repetition count checks.
-The generated data can be reproduced with
-`go run scripts/generate_regex_unicode.go`, which requires Go's Unicode 15.0.0 data.
 Templates implement a compatible subset of Go text/template in MoonBit, including
 lazy short-circuit evaluation, block and loop scopes, separate named-template
 environments, distinctions between Int64/floating-point/missing values, type
@@ -216,7 +228,7 @@ lives under `internal/`.
 | `model` | YAML nodes, diagnostics, error collectors, shared errors, and quoting |
 | `yaml` | YAML parsing, tag / numeric compatibility, and position corrections |
 | `json` | JSON access, numeric value preservation, syntax diagnostics, and encoding |
-| `matching` | RE2 regex compatibility, Unicode data, and path globs |
+| `matching` | Path globs and compiled ignore pattern cache |
 | `project` | Path handling, repository discovery, and workflow file collection |
 | `config` | Configuration parsing, loading, and ignore rules |
 | `data` | Automatically generated built-in baseline data |
@@ -237,8 +249,6 @@ library API.
 `scripts/generate_baseline_data.mjs` extracts built-in tables from the read-only
 `baseline/` into `internal/data/builtin_data.mbt`, explicitly excluding Pyflakes
 rules. Timezone names are pinned in `scripts/timezones.json`.
-`scripts/generate_regex_unicode.go` generates
-`internal/matching/regex_unicode.mbt`. Run `moon fmt` after regenerating the data.
 
 The repository's original license is Apache-2.0. Ported actionlint logic, data,
 help text, and test fixtures retain the upstream MIT notices; see

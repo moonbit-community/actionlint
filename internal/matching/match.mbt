@@ -1,5 +1,12 @@
 ///|
-pub fn regex_match(pattern : String, text : String) -> Bool {
-  let re = compile_re2(pattern) catch { _ => return false }
-  re.execute(text).matched()
+let regex_cache : Map[String, @string.Regex] = Map([])
+
+///|
+pub fn cached_regex(pattern : String) -> @string.Regex raise {
+  if regex_cache.get(pattern) is Some(regex) {
+    return regex
+  }
+  let regex = @string.Regex(pattern)
+  regex_cache[pattern] = regex
+  regex
 }

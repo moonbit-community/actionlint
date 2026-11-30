@@ -160,15 +160,15 @@ pub async fn run_cli(argv : Array[String]) -> Int32 {
 
 ///|
 async fn run_linter(opts : CliOptions) -> Int32 {
+  let ignores = []
   for pattern in opts.ignores {
-    ignore(
-      @matching.compile_re2(pattern) catch {
-        CliError(error) =>
-          raise @model.CliError(
-            "invalid regular expression for ignore pattern \{@model.quote(pattern)}: \{error}",
-          )
-      },
-    )
+    let regex = @matching.cached_regex(pattern) catch {
+      error =>
+        raise @model.CliError(
+          "invalid regular expression for ignore pattern \{@model.quote(pattern)}: \{error}",
+        )
+    }
+    ignores.push(regex)
   }
   if opts.format != "" && !opts.format.contains("{{") {
     raise @model.CliError(
@@ -271,7 +271,7 @@ async fn run_linter(opts : CliOptions) -> Int32 {
       @stdio.stderr.write(log_output.to_string())
     }
     let filtered = errors.filter(error => {
-      !opts.ignores.iter().any(p => @matching.regex_match(p, error.message)) &&
+      !ignores.iter().any(regex => regex.execute(error.message) is Some(_)) &&
       !config.ignored(filename, error.message, project)
     })
     if opts.verbose || opts.debug {

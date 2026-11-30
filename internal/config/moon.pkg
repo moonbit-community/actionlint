@@ -4,4 +4,5 @@ import {
   "moonbit-community/actionlint/internal/project",
   "moonbit-community/actionlint/internal/yaml",
   "moonbitlang/async/fs",
+  "moonbitlang/core/string",
 }

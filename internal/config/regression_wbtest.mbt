@@ -38,7 +38,7 @@ test "invalid configurations report schema and ignore pattern errors" {
 ///|
 test "path ignores match repository relative paths and all matching configurations" {
   let config = parse_config(
-    "paths:\n  '.github/workflows/**/*.yml':\n    ignore: ['undefined variable']\n  '**/test.*':\n    ignore: ['unknown']\n",
+    "paths:\n  '.github/workflows/**/*.yml':\n    ignore: ['undefined variable']\n  '**/test.*':\n    ignore: ['(?i:unknown).runner']\n",
   )
   assert_true(
     config.ignored(
@@ -50,7 +50,7 @@ test "path ignores match repository relative paths and all matching configuratio
   assert_true(
     config.ignored(
       "/repo/.github/workflows/test.yml",
-      "unknown runner",
+      "UNKNOWN\nrunner",
       Some("/repo"),
     ),
   )
