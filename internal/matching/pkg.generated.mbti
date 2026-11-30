@@ -2,18 +2,15 @@
 package "moonbit-community/actionlint/internal/matching"
 
 import {
-  "moonbit-community/actionlint/internal/model",
-  "moonbitlang/regexp",
+  "moonbitlang/core/string",
 }
 
 // Values
-pub fn compile_re2(String) -> @regexp.Regexp raise @model.CliError
+pub fn cached_regex(String) -> @string.Regex raise
 
 pub fn glob_match(String, String, Bool) -> Bool
 
 pub fn glob_valid(String, doublestar? : Bool) -> Bool
-
-pub fn regex_match(String, String) -> Bool
 
 // Errors
 

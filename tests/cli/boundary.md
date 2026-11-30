@@ -523,41 +523,51 @@ $ moonx ./support/driver.mbtx run boundary 57
 ## boundary:regex:[[:^alpha:]]
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 58 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '[[:^alpha:]]' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '[[:^alpha:]]' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "[[:^alpha:]]": ParserError at position 1: Invalid POSIX character class
+[3]
 ```
 
 ## boundary:regex:\P{Greek}
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 59 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\P{Greek}' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\P{Greek}' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\P{Greek}": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
 ## boundary:regex:(?i:a)(?-i:b)
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 60 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?i:a)(?-i:b)' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?i:a)(?-i:b)' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?i:a)(?-i:b)": ParserError at position 7: Unexpected character
+[3]
 ```
 
 ## boundary:regex:(?U:a+?)
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 61 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?U:a+?)' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?U:a+?)' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?U:a+?)": ParserError at position 1: Invalid group
+[3]
 ```
 
 ## boundary:regex:\Afoo\z
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 62 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Afoo\z' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Afoo\z' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\Afoo\\z": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
 ## boundary:regex:a{01}
@@ -574,7 +584,7 @@ $ moonx ./support/driver.mbtx input fixtures/boundary.json 63 | NO_COLOR=1 moonx
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(a)\1' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "(a)\\1": error parsing regexp: invalid escape sequence: `\1`
+invalid regular expression for ignore pattern "(a)\\1": ParserError at position 3: Invalid escape sequence
 [3]
 ```
 
@@ -584,18 +594,16 @@ invalid regular expression for ignore pattern "(a)\\1": error parsing regexp: in
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\8' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "\\8": error parsing regexp: invalid escape sequence: `\8`
+invalid regular expression for ignore pattern "\\8": ParserError at position 0: Invalid escape sequence
 [3]
 ```
 
 ## boundary:regex:\u0041
 
 ```mooncram moonbit-community/actionlint
-$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\u0041' -
+$ moonx ./support/driver.mbtx input fixtures/boundary.json 66 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\u0041' -
 @STDOUT (empty)
-@STDERR
-invalid regular expression for ignore pattern "\\u0041": error parsing regexp: invalid escape sequence: `\u`
-[3]
+@STDERR (empty)
 ```
 
 ## boundary:regex:[abc
@@ -604,7 +612,7 @@ invalid regular expression for ignore pattern "\\u0041": error parsing regexp: i
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '[abc' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "[abc": error parsing regexp: missing closing ]: `[abc`
+invalid regular expression for ignore pattern "[abc": ParserError at position 0: Unclosed character class
 [3]
 ```
 
@@ -614,7 +622,7 @@ invalid regular expression for ignore pattern "[abc": error parsing regexp: miss
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "(": error parsing regexp: missing closing ): `(`
+invalid regular expression for ignore pattern "(": ParserError at position 0: Unclosed group
 [3]
 ```
 
@@ -624,7 +632,7 @@ invalid regular expression for ignore pattern "(": error parsing regexp: missing
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'a{1001}' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "a{1001}": error parsing regexp: invalid repeat count: `{1001}`
+invalid regular expression for ignore pattern "a{1001}": ParserError at position 1: Quantifier too large
 [3]
 ```
 
@@ -634,7 +642,7 @@ invalid regular expression for ignore pattern "a{1001}": error parsing regexp: i
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'a{2,1}' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "a{2,1}": error parsing regexp: invalid repeat count: `{2,1}`
+invalid regular expression for ignore pattern "a{2,1}": ParserError at position 1: Invalid quantifier
 [3]
 ```
 
@@ -644,40 +652,48 @@ invalid regular expression for ignore pattern "a{2,1}": error parsing regexp: in
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '[z-a]' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "[z-a]": error parsing regexp: invalid character class range: `z-a`
+invalid regular expression for ignore pattern "[z-a]": ParserError at position 1: Invalid character class range
 [3]
 ```
 
 ## boundary:regex:\123
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 72 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\123' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\123' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\123": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
 ## boundary:regex:\x{41}
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 73 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\x{41}' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\x{41}' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\x{41}": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
 ## boundary:regex:\Q[]{}\E
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 74 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Q[]{}\E' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Q[]{}\E' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\Q[]{}\\E": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
 ## boundary:regex:(?i)\Qab\E+
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/boundary.json 75 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?i)\Qab\E+' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?i)\Qab\E+' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "(?i)\\Qab\\E+": ParserError at position 1: Unexpected character
+[3]
 ```
 
 ## boundary:cron:*/9223372036854775807 * * * *

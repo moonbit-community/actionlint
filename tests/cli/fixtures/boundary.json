@@ -846,7 +846,7 @@
   },
   {
     "id": "boundary:regex:\\u0041",
-    "source": "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n",
+    "source": "on: push\njobs:\n  test:\n    runs-on: runner-A\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
       "\\u0041"

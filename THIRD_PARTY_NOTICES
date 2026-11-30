@@ -25,19 +25,16 @@ THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 MoonBit dependencies are fetched by moon and retain their own licenses:
   moonbitlang/async 0.22.5       Apache-2.0
-  moonbitlang/regexp 0.3.6       Apache-2.0 (see also its NOTICE)
-  moonbit-community/yaml 0.0.7   MIT
+  moonbit-community/yaml 0.0.10  MIT
 
 scripts/timezones.json contains the timezone names exported from Go 1.25's
 bundled IANA timezone database. It contains names only, not transition data.
 
-internal/matching/regex_unicode.mbt contains fixed Unicode 15.0.0 category and script ranges
-exported from Go's unicode package by scripts/generate_regex_unicode.go.
 internal/model/quote_unicode.mbt contains Go Unicode 15.0.0 IsPrint ranges
 exported by scripts/generate_quote_unicode.go.
 internal/template/template_float.mbt adapts the exact decimal conversion,
 rounding and formatting approach from Go strconv/decimal.go and strconv/ftoa.go.
-The Go data and regexp/syntax, strconv, text/template, fmt, path.Match, and cron/doublestar algorithms
+The Go data and strconv, text/template, fmt, path.Match, and cron/doublestar algorithms
 consulted during this port retain their upstream licenses.
 
 Go standard library:

@@ -242,21 +242,23 @@ $ moonx ./support/driver.mbtx run behavior 24
 [1]
 ```
 
-## ignore-re2-quoted-literal
+## ignore-rejects-go-quoting
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 25 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Qunknown\E' -
-@STDOUT (empty)
-@STDERR (empty)
-```
-
-## ignore-re2-repeat-limit
-
-```mooncram moonbit-community/actionlint
-$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'unknown{1001}' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Qunknown\E' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "unknown{1001}": error parsing regexp: invalid repeat count: `{1001}`
+invalid regular expression for ignore pattern "\\Qunknown\\E": ParserError at position 0: Invalid escape sequence
+[3]
+```
+
+## ignore-repeat-overflow
+
+```mooncram moonbit-community/actionlint
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{257}' -
+@STDOUT (empty)
+@STDERR
+invalid regular expression for ignore pattern "x{257}": ParserError at position 1: Quantifier too large
 [3]
 ```
 
@@ -1273,30 +1275,31 @@ $ moonx ./support/driver.mbtx input fixtures/behavior.json 126 | NO_COLOR=1 moon
 @STDERR (empty)
 ```
 
-## boundary-ignore-quoted-metachar
+## boundary-ignore-scoped-case-insensitive
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 127 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Qunknown Webhook\E' -
+$ moonx ./support/driver.mbtx input fixtures/behavior.json 127 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(?i:UNKNOWN webhook)' -
 @STDOUT
 <stdin>:4:14: label "unknown-runner" is unknown. available labels are "windows-latest", "windows-latest-8-cores", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "ubuntu-slim", "ubuntu-latest", "ubuntu-latest-4-cores", "ubuntu-latest-8-cores", "ubuntu-latest-16-cores", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "macos-latest", "macos-latest-xlarge", "macos-latest-large", "macos-26-intel", "macos-26-xlarge", "macos-26-large", "macos-26", "macos-15-intel", "macos-15-xlarge", "macos-15-large", "macos-15", "macos-14-xlarge", "macos-14-large", "macos-14", "self-hosted", "x64", "arm", "arm64", "linux", "macos", "windows". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file [runner-label]
 @STDERR (empty)
 [1]
 ```
 
-## boundary-ignore-unclosed-quote
+## boundary-ignore-rejects-unclosed-go-quote
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 128 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Qunknown' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Qunknown' -
 @STDOUT (empty)
-@STDERR (empty)
+@STDERR
+invalid regular expression for ignore pattern "\\Qunknown": ParserError at position 0: Invalid escape sequence
+[3]
 ```
 
-## boundary-ignore-quoted-repeat
+## boundary-ignore-escaped-braces
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 129 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '\Qunknown{1001}\E' -
+$ moonx ./support/driver.mbtx input fixtures/behavior.json 129 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'unknown\{1001\}' -
 @STDOUT
-<stdin>:1:5: unknown Webhook event "typo". see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events for list of all Webhook event names [events]
 <stdin>:4:14: label "unknown-runner" is unknown. available labels are "windows-latest", "windows-latest-8-cores", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "ubuntu-slim", "ubuntu-latest", "ubuntu-latest-4-cores", "ubuntu-latest-8-cores", "ubuntu-latest-16-cores", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "macos-latest", "macos-latest-xlarge", "macos-latest-large", "macos-26-intel", "macos-26-xlarge", "macos-26-large", "macos-26", "macos-15-intel", "macos-15-xlarge", "macos-15-large", "macos-15", "macos-14-xlarge", "macos-14-large", "macos-14", "self-hosted", "x64", "arm", "arm64", "linux", "macos", "windows". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file [runner-label]
 @STDERR (empty)
 [1]
@@ -1305,18 +1308,15 @@ $ moonx ./support/driver.mbtx input fixtures/behavior.json 129 | NO_COLOR=1 moon
 ## boundary-ignore-max-repeat
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 130 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{1000}' -
-@STDOUT
-<stdin>:1:5: unknown Webhook event "typo". see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events for list of all Webhook event names [events]
-<stdin>:4:14: label "unknown-runner" is unknown. available labels are "windows-latest", "windows-latest-8-cores", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "ubuntu-slim", "ubuntu-latest", "ubuntu-latest-4-cores", "ubuntu-latest-8-cores", "ubuntu-latest-16-cores", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "macos-latest", "macos-latest-xlarge", "macos-latest-large", "macos-26-intel", "macos-26-xlarge", "macos-26-large", "macos-26", "macos-15-intel", "macos-15-xlarge", "macos-15-large", "macos-15", "macos-14-xlarge", "macos-14-large", "macos-14", "self-hosted", "x64", "arm", "arm64", "linux", "macos", "windows". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file [runner-label]
+$ moonx ./support/driver.mbtx input fixtures/behavior.json 130 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{256}' -
+@STDOUT (empty)
 @STDERR (empty)
-[1]
 ```
 
 ## boundary-ignore-open-repeat
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 131 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{1000,}' -
+$ moonx ./support/driver.mbtx input fixtures/behavior.json 131 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{256,}' -
 @STDOUT
 <stdin>:1:5: unknown Webhook event "typo". see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events for list of all Webhook event names [events]
 <stdin>:4:14: label "unknown-runner" is unknown. available labels are "windows-latest", "windows-latest-8-cores", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "ubuntu-slim", "ubuntu-latest", "ubuntu-latest-4-cores", "ubuntu-latest-8-cores", "ubuntu-latest-16-cores", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "macos-latest", "macos-latest-xlarge", "macos-latest-large", "macos-26-intel", "macos-26-xlarge", "macos-26-large", "macos-26", "macos-15-intel", "macos-15-xlarge", "macos-15-large", "macos-15", "macos-14-xlarge", "macos-14-large", "macos-14", "self-hosted", "x64", "arm", "arm64", "linux", "macos", "windows". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file [runner-label]
@@ -1327,7 +1327,7 @@ $ moonx ./support/driver.mbtx input fixtures/behavior.json 131 | NO_COLOR=1 moon
 ## boundary-ignore-range-max
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 132 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{1,1000}' -
+$ moonx ./support/driver.mbtx input fixtures/behavior.json 132 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{1,256}' -
 @STDOUT
 <stdin>:1:5: unknown Webhook event "typo". see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events for list of all Webhook event names [events]
 @STDERR (empty)
@@ -1337,17 +1337,17 @@ $ moonx ./support/driver.mbtx input fixtures/behavior.json 132 | NO_COLOR=1 moon
 ## boundary-ignore-range-overflow
 
 ```mooncram moonbit-community/actionlint
-$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{1,1001}' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{1,257}' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "x{1,1001}": error parsing regexp: invalid repeat count: `{1,1001}`
+invalid regular expression for ignore pattern "x{1,257}": ParserError at position 1: Quantifier too large
 [3]
 ```
 
-## boundary-ignore-nested-max
+## boundary-ignore-nested-repeat
 
 ```mooncram moonbit-community/actionlint
-$ moonx ./support/driver.mbtx input fixtures/behavior.json 134 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(x{100}){10}' -
+$ moonx ./support/driver.mbtx input fixtures/behavior.json 134 | NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(x{100}){11}' -
 @STDOUT
 <stdin>:1:5: unknown Webhook event "typo". see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events for list of all Webhook event names [events]
 <stdin>:4:14: label "unknown-runner" is unknown. available labels are "windows-latest", "windows-latest-8-cores", "windows-2025", "windows-2025-vs2026", "windows-2022", "windows-11-arm", "ubuntu-slim", "ubuntu-latest", "ubuntu-latest-4-cores", "ubuntu-latest-8-cores", "ubuntu-latest-16-cores", "ubuntu-24.04", "ubuntu-24.04-arm", "ubuntu-22.04", "ubuntu-22.04-arm", "macos-latest", "macos-latest-xlarge", "macos-latest-large", "macos-26-intel", "macos-26-xlarge", "macos-26-large", "macos-26", "macos-15-intel", "macos-15-xlarge", "macos-15-large", "macos-15", "macos-14-xlarge", "macos-14-large", "macos-14", "self-hosted", "x64", "arm", "arm64", "linux", "macos", "windows". if it is a custom label for self-hosted runner, set list of labels in actionlint.yaml config file [runner-label]
@@ -1358,10 +1358,10 @@ $ moonx ./support/driver.mbtx input fixtures/behavior.json 134 | NO_COLOR=1 moon
 ## boundary-ignore-nested-overflow
 
 ```mooncram moonbit-community/actionlint
-$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(x{100}){11}' -
+$ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore '(x{100}){257}' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "(x{100}){11}": error parsing regexp: invalid repeat count: `{11}`
+invalid regular expression for ignore pattern "(x{100}){257}": ParserError at position 8: Quantifier too large
 [3]
 ```
 
@@ -1371,16 +1371,18 @@ invalid regular expression for ignore pattern "(x{100}){11}": error parsing rege
 $ NO_COLOR=1 moonx moonbit-community/actionlint -shellcheck= -oneline -ignore 'x{2,1}' -
 @STDOUT (empty)
 @STDERR
-invalid regular expression for ignore pattern "x{2,1}": error parsing regexp: invalid repeat count: `{2,1}`
+invalid regular expression for ignore pattern "x{2,1}": ParserError at position 1: Invalid quantifier
 [3]
 ```
 
-## boundary-config-ignore-quoted
+## boundary-config-ignore-path
 
 ```mooncram moonbit-community/actionlint
 $ moonx ./support/driver.mbtx run behavior 137
-@STDOUT (empty)
+@STDOUT
+.github/workflows/other.yml:1:5: unknown Webhook event "typo". see https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#webhook-events for list of all Webhook event names [events]
 @STDERR (empty)
+[1]
 ```
 
 ## boundary-config-ignore-overflow
@@ -1389,7 +1391,7 @@ $ moonx ./support/driver.mbtx run behavior 137
 $ moonx ./support/driver.mbtx run behavior 138
 @STDOUT (empty)
 @STDERR
-could not parse config file "$PROJECT/.github/actionlint.yaml": could not parse config file "$PROJECT/.github/actionlint.yaml": yaml: unmarshal errors:   line 3: invalid regular expression "unknown{1001}" in "ignore" at line3,col:13: error parsing regexp: invalid repeat count: `{1001}`
+could not parse config file "$PROJECT/.github/actionlint.yaml": could not parse config file "$PROJECT/.github/actionlint.yaml": yaml: unmarshal errors:   line 3: invalid regular expression "x{257}" in "ignore" at line3,col:13: ParserError at position 1: Quantifier too large
 [3]
 ```
 

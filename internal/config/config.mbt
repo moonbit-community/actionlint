@@ -2,7 +2,7 @@
 pub(all) struct Config {
   labels : Array[String]
   variables : Array[String]?
-  paths : Array[(String, Array[String])]
+  paths : Array[(String, Array[@string.Regex])]
 }
 
 ///|
@@ -132,7 +132,7 @@ pub fn parse_config(source : String) -> Config raise @model.CliError {
       if settings.kind != 3 && settings.tag != "!!null" {
         config_type_error(settings, "actionlint.PathConfig", errors)
       }
-      let ignores : Array[String] = []
+      let ignores = []
       if settings.get("ignore") is Some(is_) && is_.tag != "!!null" {
         if is_.kind != 2 {
           errors.push(
@@ -140,15 +140,13 @@ pub fn parse_config(source : String) -> Config raise @model.CliError {
           )
         }
         for p in is_.children {
-          ignore(
-            @matching.compile_re2(p.value) catch {
-              CliError(error) =>
-                raise CliError(
-                  "yaml: unmarshal errors:   line \{is_.line}: invalid regular expression \{@model.quote(p.value)} in \"ignore\" at line\{is_.line},col:\{is_.column}: \{error}",
-                )
-            },
-          )
-          ignores.push(p.value)
+          let regex = @matching.cached_regex(p.value) catch {
+            error =>
+              raise CliError(
+                "yaml: unmarshal errors:   line \{is_.line}: invalid regular expression \{@model.quote(p.value)} in \"ignore\" at line\{is_.line},col:\{is_.column}: \{error}",
+              )
+          }
+          ignores.push(regex)
         }
       }
       paths.push((pattern.value, ignores))
@@ -207,6 +205,6 @@ pub fn Config::ignored(
   .iter()
   .any(pair => {
     @matching.glob_match(pair.0, path, true) &&
-    pair.1.iter().any(pattern => @matching.regex_match(pattern, message))
+    pair.1.iter().any(regex => regex.execute(message) is Some(_))
   })
 }

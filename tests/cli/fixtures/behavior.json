@@ -170,7 +170,7 @@
     }
   },
   {
-    "id": "ignore-re2-quoted-literal",
+    "id": "ignore-rejects-go-quoting",
     "source": "on: typo\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
@@ -179,11 +179,11 @@
     "files": {}
   },
   {
-    "id": "ignore-re2-repeat-limit",
+    "id": "ignore-repeat-overflow",
     "source": "on: typo\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "unknown{1001}"
+      "x{257}"
     ],
     "files": {}
   },
@@ -875,16 +875,16 @@
     "files": {}
   },
   {
-    "id": "boundary-ignore-quoted-metachar",
+    "id": "boundary-ignore-scoped-case-insensitive",
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "\\Qunknown Webhook\\E"
+      "(?i:UNKNOWN webhook)"
     ],
     "files": {}
   },
   {
-    "id": "boundary-ignore-unclosed-quote",
+    "id": "boundary-ignore-rejects-unclosed-go-quote",
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
@@ -893,20 +893,20 @@
     "files": {}
   },
   {
-    "id": "boundary-ignore-quoted-repeat",
-    "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
+    "id": "boundary-ignore-escaped-braces",
+    "source": "on: unknown{1001}\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "\\Qunknown{1001}\\E"
+      "unknown\\{1001\\}"
     ],
     "files": {}
   },
   {
     "id": "boundary-ignore-max-repeat",
-    "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
+    "source": "on: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "x{1000}"
+      "x{256}"
     ],
     "files": {}
   },
@@ -915,7 +915,7 @@
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "x{1000,}"
+      "x{256,}"
     ],
     "files": {}
   },
@@ -924,7 +924,7 @@
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "x{1,1000}"
+      "x{1,256}"
     ],
     "files": {}
   },
@@ -933,16 +933,16 @@
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "x{1,1001}"
+      "x{1,257}"
     ],
     "files": {}
   },
   {
-    "id": "boundary-ignore-nested-max",
+    "id": "boundary-ignore-nested-repeat",
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "(x{100}){10}"
+      "(x{100}){11}"
     ],
     "files": {}
   },
@@ -951,7 +951,7 @@
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [
       "-ignore",
-      "(x{100}){11}"
+      "(x{100}){257}"
     ],
     "files": {}
   },
@@ -965,19 +965,24 @@
     "files": {}
   },
   {
-    "id": "boundary-config-ignore-quoted",
-    "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
+    "id": "boundary-config-ignore-path",
+    "source": "on: typo\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n",
     "flags": [],
     "files": {
-      ".github/actionlint.yaml": "paths:\n  '**':\n    ignore: ['\\Qunknown\\E']\n"
-    }
+      ".github/actionlint.yaml": "paths:\n  '.github/workflows/main.*':\n    ignore: ['(?i:UNKNOWN webhook)']\n",
+      ".github/workflows/other.yml": "on: typo\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n"
+    },
+    "arguments": [
+      ".github/workflows/main.yml",
+      ".github/workflows/other.yml"
+    ]
   },
   {
     "id": "boundary-config-ignore-overflow",
     "source": "on: typo\njobs:\n  test:\n    runs-on: unknown-runner\n    steps:\n      - run: echo hello\n",
     "flags": [],
     "files": {
-      ".github/actionlint.yaml": "paths:\n  '**':\n    ignore: ['unknown{1001}']\n"
+      ".github/actionlint.yaml": "paths:\n  '**':\n    ignore: ['x{257}']\n"
     }
   },
   {

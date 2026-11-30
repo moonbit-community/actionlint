@@ -3,6 +3,7 @@ package "moonbit-community/actionlint/internal/config"
 
 import {
   "moonbit-community/actionlint/internal/model",
+  "moonbitlang/core/string",
 }
 
 // Values
@@ -18,7 +19,7 @@ pub fn parse_config(String) -> Config raise @model.CliError
 pub(all) struct Config {
   labels : Array[String]
   variables : Array[String]?
-  paths : Array[(String, Array[String])]
+  paths : Array[(String, Array[@string.Regex])]
 }
 pub fn Config::ignored(Self, String, String, String?) -> Bool
 
