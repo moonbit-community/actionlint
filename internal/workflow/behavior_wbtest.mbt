@@ -139,6 +139,23 @@ test "cron searches separately for consecutive occurrences including leap days" 
 }
 
 ///|
+test "deprecated commands preserve the Go whitespace character set" {
+  for
+    (script, count) in [
+      ("::set-output \t\n\f\rname=my-key_::value", 1),
+      ("::set-output\u{000b}name=my-key_::value", 0),
+      ("::save-state\u{00a0}name=my-key_::value", 0),
+      ("::set-env name=my-key_::\t", 0),
+      ("::add-path::\u{000b}", 1),
+      ("::add-path::\u{00a0}", 1),
+    ] {
+    let check = @model.Check::{ errors: [], }
+    check.check_deprecated(@model.node(1, script, 1, 1, 0, "!!str", 0))
+    assert_eq(check.errors.length(), count, msg=@model.quote(script))
+  }
+}
+
+///|
 async test "rejected event sections cannot expose nested expressions through field lookups" {
   for section in ["outputs", "secrets"] {
     let source = "on:\n  workflow_dispatch:\n    " +

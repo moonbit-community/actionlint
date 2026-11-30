@@ -44,9 +44,10 @@ fn scalar_tag(
         is Some(_) {
         return "!!int"
       }
-      if @matching.regex_match(
-          "^[-+]?(\\.[0-9]+|[0-9]+(\\.[0-9]*)?)([eE][-+]?[0-9]+)?$", plain,
-        ) {
+      if re"^[+\-]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][+\-]?[0-9]+)?$".execute(
+          plain,
+        )
+        is Some(_) {
         if (try @string.parse_double(plain) catch {
             _ => None
           } noraise {

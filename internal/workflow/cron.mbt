@@ -9,7 +9,7 @@ fn cron_number(
       return i.to_int64()
     }
   }
-  if !@matching.regex_match("^[+-]?[0-9]+$", value.to_owned()) {
+  if re"^[+\-]?[0-9]+$".execute(value) is None {
     raise CliError(
       "failed to parse int from \{value}: strconv.Atoi: parsing \{@model.quote(value.to_owned())}: invalid syntax",
     )

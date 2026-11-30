@@ -283,20 +283,24 @@ fn @model.Check::check_basic(
 }
 
 ///|
+// The deprecated commands use the ASCII whitespace set [\t\n\f\r ].
+let deprecated_commands : Array[(String, String, @string.Regex)] = [
+  (
+    "set-output", "echo \"{name}={value}\" >> $GITHUB_OUTPUT", re"::set-output[\t\n\f\r ]+name=[a-zA-Z][a-zA-Z_\-]*::[^\t\n\f\r ]+",
+  ),
+  (
+    "save-state", "echo \"{name}={value}\" >> $GITHUB_STATE", re"::save-state[\t\n\f\r ]+name=[a-zA-Z][a-zA-Z_\-]*::[^\t\n\f\r ]+",
+  ),
+  (
+    "set-env", "echo \"{name}={value}\" >> $GITHUB_ENV", re"::set-env[\t\n\f\r ]+name=[a-zA-Z][a-zA-Z_\-]*::[^\t\n\f\r ]+",
+  ),
+  ("add-path", "echo \"{path}\" >> $GITHUB_PATH", re"::add-path::[^\t\n\f\r ]+"),
+]
+
+///|
 fn @model.Check::check_deprecated(self : @model.Check, n : @model.Node) -> Unit {
-  for
-    (command, replacement) in [
-      ("set-output", "echo \"{name}={value}\" >> $GITHUB_OUTPUT"),
-      ("save-state", "echo \"{name}={value}\" >> $GITHUB_STATE"),
-      ("set-env", "echo \"{name}={value}\" >> $GITHUB_ENV"),
-      ("add-path", "echo \"{path}\" >> $GITHUB_PATH"),
-    ] {
-    let pattern = if command == "add-path" {
-      "::add-path::\\S+"
-    } else {
-      "::" + command + "\\s+name=[a-zA-Z][a-zA-Z_-]*::\\S+"
-    }
-    if @matching.regex_match(pattern, n.value) {
+  for (command, replacement, pattern) in deprecated_commands {
+    if pattern.execute(n.value) is Some(_) {
       self.report(
         n,
         "deprecated-commands",

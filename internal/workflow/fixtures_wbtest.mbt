@@ -11,6 +11,34 @@ fn test_backend() -> String {
 }
 
 ///|
+fn matches_expected_diagnostics(
+  actual : Array[String],
+  expected : Array[String],
+) -> Bool raise {
+  if actual.length() != expected.length() {
+    return false
+  }
+  for i, want in expected {
+    if want.has_prefix("/") && want.has_suffix("/") {
+      // Upstream's six patterns with object types use unescaped literal braces.
+      let pattern = want[1:want.length() - 1]
+        .replace_all(old="{.+}", new="\\{.+\\}")
+        .replace_all(old="{string => string}", new="\\{string => string\\}")
+        .replace_all(
+          old="{.*secret0: string.*}",
+          new="\\{.*secret0: string.*\\}",
+        )
+      if @string.Regex(pattern).execute(actual[i]) is None {
+        return false
+      }
+    } else if actual[i] != want {
+      return false
+    }
+  }
+  true
+}
+
+///|
 async test "upstream workflow fixtures" {
   let differences = @json.parse(
     @fs.read_file("scripts/fixture_differences.json").text(),
@@ -93,20 +121,7 @@ async test "upstream workflow fixtures" {
         continue
       }
       total += 1
-      let pass = actual.length() == expected.length() &&
-        expected
-        .mapi((i, want) => {
-          if want.has_prefix("/") && want.has_suffix("/") {
-            @matching.regex_match(
-              want[1:want.length() - 1].to_owned(),
-              actual[i],
-            )
-          } else {
-            actual[i] == want
-          }
-        })
-        .iter()
-        .all(x => x)
+      let pass = matches_expected_diagnostics(actual, expected)
       if !pass {
         failed += 1
       }
@@ -181,17 +196,7 @@ async test "upstream project fixtures" {
       .filter(s => s != "")
       .map(s => s.to_owned())
       .to_array()
-    let pass = expected.length() == actual.length() &&
-      expected
-      .mapi((i, want) => {
-        if want.has_prefix("/") && want.has_suffix("/") {
-          @matching.regex_match(want[1:want.length() - 1].to_owned(), actual[i])
-        } else {
-          actual[i] == want
-        }
-      })
-      .iter()
-      .all(x => x)
+    let pass = matches_expected_diagnostics(actual, expected)
     if !pass {
       failures += 1
     }
