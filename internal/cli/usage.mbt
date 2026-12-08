@@ -1,4 +1,4 @@
-// Help text from baseline/command.go (actionlint, MIT license).
+// Help text derived from actionlint 1.7.12 command.go; see THIRD_PARTY_NOTICES.
 
 ///|
 fn usage() -> String {

@@ -23,7 +23,7 @@ keywords = [ "actionlint", "github-actions", "linter", "cli" ]
 
 preferred_target = "wasm"
 
-description = "A MoonBit CLI port of actionlint 1.7.12 for native and wasm"
+description = "An independently maintained GitHub Actions linter in MoonBit for native and wasm"
 
 import {
   "moonbitlang/async@0.22.5",

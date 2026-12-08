@@ -1,8 +1,9 @@
 # actionlint for MoonBit
 
-A GitHub Actions workflow linter implemented in MoonBit, using this repository's
-`baseline/` (actionlint 1.7.12) as its compatibility reference. Supports native and
-wasm targets without invoking the original actionlint or depending on Go at runtime.
+An independently maintained GitHub Actions workflow linter implemented in
+MoonBit, with actionlint 1.7.12 as its current compatibility reference. Supports
+native and wasm targets. Built-in data and test assets are maintained in this
+project; building and running it requires no Go source tree or Go toolchain.
 
 ## Build and run
 
@@ -46,8 +47,8 @@ separately. The wasm artifact uses the host interfaces provided by
   functions, properties and indexes, inputs, secrets, needs and steps outputs,
   and untrusted expressions in scripts.
 - Checks action and reusable workflow references, inputs, and outputs; reads
-  local action metadata and reusable workflows. Includes the baseline version's
-  records for 218 popular actions.
+  local action metadata and reusable workflows. Includes records for 218 popular
+  actions, initially captured from actionlint 1.7.12.
 - Supports `.github/actionlint.yaml` / `.yml`, custom runner labels,
   configuration variables, path globs, and regular expression ignore rules.
 - Provides diagnostics with source indicators, single-line and colored output,
@@ -98,6 +99,7 @@ The remaining validation scripts run on Node.js 22 or later.
 
 ```sh
 make check
+node --test scripts/generate_builtin_data.test.mjs
 moon info
 moon fmt --check
 ACTIONLINT_REQUIRE_CHECKERS=1 make test
@@ -113,7 +115,10 @@ repository's own workflows. The reachability audit uses MoonBit's symbol
 references to find production functions unreachable on every supported target.
 Failed CI runs attach any available regression reports.
 
-Tests cover the original **230 workflow fixtures and 30 project fixtures** on
+The complete 598-file upstream corpus is preserved in
+[tests/fixtures/upstream](tests/fixtures/upstream/README.md), including hidden
+files, empty goldens, and the real-world workflow archive. The current tests
+execute **230 workflow fixtures and 30 project fixtures** on
 native and wasm, comparing diagnostic content, ordering, and positions. Additional
 tests cover JSON / JSONL / Markdown / SARIF output, configuration, and Unicode
 regressions. All **136 CLI end-to-end scenarios** and **1602 behavior regressions**
@@ -155,7 +160,7 @@ verifying that Python shells at all three levels never invoke them and that
 expression errors are still detected.
 
 All five upstream Python workflow fixtures are executed. For the four that
-originally produced Pyflakes diagnostics, `scripts/fixture_differences.json`
+originally produced Pyflakes diagnostics, `tests/fixtures/upstream/differences.json`
 stores empty diagnostic expectations, upstream expectations, and the reasons for
 the differences. Fixtures that depend on ShellCheck require its command on `PATH`;
 if it is missing, the JSON report marks them as skipped. To require these
@@ -231,7 +236,7 @@ lives under `internal/`.
 | `matching` | Path globs and compiled ignore pattern cache |
 | `project` | Path handling, repository discovery, and workflow file collection |
 | `config` | Configuration parsing, loading, and ignore rules |
-| `data` | Automatically generated built-in baseline data |
+| `data` | Built-in tables generated from project-maintained JSON |
 | `expression` | Actions expression parsing, type inference, and untrusted input checks |
 | `workflow` | Structural parsing, lint rules, metadata, external checkers, and linting orchestration |
 | `template` | Output template parsing, validation, and execution |
@@ -246,9 +251,20 @@ format integration tests live in `internal/workflow/`. Each package exports only
 the interfaces needed by other packages; the root package no longer exposes a
 library API.
 
-`scripts/generate_baseline_data.mjs` extracts built-in tables from the read-only
-`baseline/` into `internal/data/builtin_data.mbt`, explicitly excluding Pyflakes
-rules. Timezone names are pinned in `scripts/timezones.json`.
+Built-in tables are maintained in [data/builtin.json](data/builtin.json),
+including action metadata, expression contexts, runner labels, branding names,
+and timezone names. To update them, edit the JSON, run `make generate-data`,
+review the source and generated diffs, then run `make check` and the tests above.
+`scripts/generate_builtin_data.mjs` reads only this local JSON and deterministically
+generates the committed `internal/data/builtin_data.mbt`. Ordinary builds use the
+committed output. `make check-data` checks for invalid data or missing/stale
+output without writing files; `make check` includes it, so CI and pre-publish
+validation enforce consistency. There is no upstream fetch or sync step.
+See [data/README.md](data/README.md) for provenance and maintenance details.
+
+The independent Unicode table tool, `scripts/generate_quote_unicode.go`, remains
+available for Unicode data maintenance. It is separate from the built-in data
+generator and is not needed for ordinary builds.
 
 The repository's original license is Apache-2.0. Ported actionlint logic, data,
 help text, and test fixtures retain the upstream MIT notices; see
