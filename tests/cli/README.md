@@ -18,6 +18,9 @@ numeric argument selects the array entry. Keep the case heading and fixture
 `id` in sync when adding or reordering cases. `baseline_expected` and
 `difference_reason` retain the original upstream expectations for intentional
 differences; they are historical comparison data, not the port's assertions.
+Those comparisons used the pre-migration actionlint 1.7.12 snapshot recorded in
+[behavior_report.md](behavior_report.md); current tests do not require its Go
+source tree.
 
 Most commands call actionlint directly. Plain files are piped in with
 `moonx cli/cat@0.2.4`. The `input` command in `support/driver.mbtx` extracts

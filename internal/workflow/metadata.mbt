@@ -366,10 +366,10 @@ async fn @model.Check::validate_action_metadata(
         ("color", "BrandingColors", "colors"),
       ] {
       let value = branding.text(prop)
-      let known = @jsonutil.template_string(
+      let known = @jsonutil.json_strings(
         @jsonutil.data_get(@data.builtin_data, table),
       )
-      if value != "" && !known.contains(@model.quote(value.to_lower()) + ":") {
+      if value != "" && !known.contains(value.to_lower()) {
         self.report(
           uses,
           "action",

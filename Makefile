@@ -1,4 +1,4 @@
-.PHONY: build native wasm check test testcli cli-test fmt
+.PHONY: build native wasm generate-data check-data check test testcli cli-test fmt
 
 build: native wasm
 
@@ -12,7 +12,13 @@ wasm:
 	mkdir -p bin
 	cp _build/wasm/release/build/actionlint.wasm bin/actionlint.wasm
 
-check:
+generate-data:
+	node scripts/generate_builtin_data.mjs
+
+check-data:
+	node scripts/generate_builtin_data.mjs --check
+
+check: check-data
 	moon check --target native --deny-warn
 	moon check --target wasm --deny-warn
 

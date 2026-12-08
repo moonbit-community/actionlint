@@ -64,6 +64,87 @@ test "metadata bool decoding distinguishes implicit bools quoted bools and YAML 
 }
 
 ///|
+async test "branding accepts members case insensitively and rejects partial names" {
+  for
+    (prop, table, cases) in [
+      (
+        "icon",
+        "BrandingIcons",
+        [
+          ("activity", true),
+          ("ACTIVITY", true),
+          ("Alert-Circle", true),
+          ("", true),
+          ("unknown-icon", false),
+          ("act", false),
+          ("ivity", false),
+          ("activity-extra", false),
+          (" activity", false),
+        ],
+      ),
+      (
+        "color",
+        "BrandingColors",
+        [
+          ("white", true),
+          ("WHITE", true),
+          ("Gray-Dark", true),
+          ("", true),
+          ("unknown-color", false),
+          ("gray", false),
+          ("dark", false),
+          ("white-extra", false),
+          ("white ", false),
+        ],
+      ),
+    ] {
+    let values = cases.copy()
+    for
+      value in @jsonutil.json_strings(
+        @jsonutil.data_get(@data.builtin_data, table),
+      ) {
+      values.push((value, true))
+    }
+    for (value, valid) in values {
+      let root = behavior_node(
+        "name: local\ndescription: local\nruns: {using: composite, steps: []}\nbranding: {" +
+        prop +
+        ": " +
+        @model.quote(value) +
+        "}\n",
+      )
+      let check = @model.Check::{ errors: [], }
+      check.validate_action_metadata(
+        behavior_node("./local"),
+        root,
+        ".",
+        "action.yml",
+      )
+      assert_eq(check.errors.length(), if valid { 0 } else { 1 }, msg=value)
+      if !valid {
+        assert_eq(check.errors[0].kind, "action")
+        assert_true(check.errors[0].message.has_prefix("incorrect " + prop))
+      }
+    }
+  }
+  for (branding, expected) in [("{}", 0), ("{icon: null, color: null}", 2)] {
+    let root = behavior_node(
+      "name: local\ndescription: local\nruns: {using: composite, steps: []}\nbranding: " +
+      branding +
+      "\n",
+    )
+    let check = @model.Check::{ errors: [], }
+    check.validate_action_metadata(
+      behavior_node("./local"),
+      root,
+      ".",
+      "action.yml",
+    )
+    assert_eq(check.errors.length(), expected, msg=branding)
+  }
+}
+
+///|
 test "metadata null defaults preserve required inputs and secret defaults are ignored" {
   for
     (literal, required) in [

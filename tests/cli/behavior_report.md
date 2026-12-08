@@ -6,7 +6,11 @@ this directory; run `make testcli` for current validation. See [README.md](READM
 for fixture locations and expectation updates. Counts and artifact hashes below
 describe the original audit.
 
-The reference implementation is the read-only `baseline/` (actionlint 1.7.12).
+The reference implementation was the pre-migration `baseline/` snapshot of
+actionlint 1.7.12, recoverable from repository commit
+`6cc9345163a37394cb88b94be4f58550c3585326` (baseline tree
+`77e94406357b47372929b4614abd3848cd1c761a`). That source directory has since been
+removed; these historical results do not describe a dependency of current tests.
 For this validation, the cached Go 1.25.0 toolchain was used to build
 `/tmp/actionlint-implementation-reference` separately from that directory, solely
 for verification. The runtime remains implemented in MoonBit, with native and
@@ -88,7 +92,9 @@ An additional 29 scenarios record Pyflakes removal:
 There are 53 recorded scenarios in total: 48 behavior regressions and five
 fixtures. Each stores the port's `expected`, the upstream `baseline_expected`,
 and a specific `difference_reason`. Both expectation sets for fixtures are stored
-in fixture_differences.json; all upstream inputs and .out files remain unchanged.
+in the former `fixture_differences.json`, now
+`tests/fixtures/upstream/differences.json`; all upstream inputs and .out files
+remain unchanged.
 
 ## Dependency limitations
 
