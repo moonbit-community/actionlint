@@ -41,13 +41,13 @@ fn matches_expected_diagnostics(
 ///|
 async test "upstream workflow fixtures" {
   let differences = @json.parse(
-    @fs.read_file("scripts/fixture_differences.json").text(),
+    @fs.read_file("tests/fixtures/upstream/differences.json").text(),
   )
   let results : Array[Json] = []
   let mut failed = 0
   let mut total = 0
   for directory in ["ok", "err", "examples"] {
-    let root = "baseline/testdata/" + directory
+    let root = "tests/fixtures/upstream/" + directory
     for filename in @fs.readdir(root, sort=true) {
       if !filename.has_suffix(".yaml") && !filename.has_suffix(".yml") {
         continue
@@ -99,7 +99,10 @@ async test "upstream workflow fixtures" {
         []
       }
       let baseline_expected = expected.copy()
-      let difference = @jsonutil.data_get(differences, path)
+      let difference = @jsonutil.data_get(
+        differences,
+        directory + "/" + filename,
+      )
       let expected = if difference is Object(_) {
         assert_true(
           @jsonutil.template_string(
@@ -152,7 +155,7 @@ async test "upstream workflow fixtures" {
 
 ///|
 async test "upstream project fixtures" {
-  let root = "baseline/testdata/projects"
+  let root = "tests/fixtures/upstream/projects"
   let results : Array[Json] = []
   let mut failures = 0
   for name in @fs.readdir(root, sort=true) {
@@ -180,12 +183,12 @@ async test "upstream project fixtures" {
         None,
       )
       for error in errors {
-        // The upstream module is nested under baseline/ in this repository.
+        // Preserve upstream logical paths in diagnostic messages.
         if !config.ignored(file, error.message, Some(project)) {
           actual.push(
             error
             .oneline(@project.path_relative(file, project))
-            .replace_all(old="baseline/testdata", new="testdata"),
+            .replace_all(old="tests/fixtures/upstream", new="testdata"),
           )
         }
       }

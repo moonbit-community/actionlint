@@ -1,12 +1,14 @@
-This directory contains project directories tested by `TestLinterLintProject` in `linter_test.go`.
+This directory contains the 30 projects executed by the upstream project fixture
+test in `internal/workflow/fixtures_wbtest.mbt` on native and wasm.
 
 Each directory represents one project. And `<project>.out` file describes all errors when linting the project (one error per
 line). Error messages in the file must be sorted by file paths and error positions. An empty file means no error.
 
 Each project must contain `workflows` directory and it must contain at least one workflow file.
 
-Working directory is set to `projects/<project>` when running the tests. File paths in `.out` files should be relative to the
-project directory.
+The runner resolves local metadata relative to each project directory. File
+paths in `.out` files are relative to that directory. Diagnostic messages retain
+the original logical `testdata/...` paths.
 
 ```
 ├── some_project
