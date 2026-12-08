@@ -1,6 +1,13 @@
-This project ports logic, built-in metadata, help text, and test expectations
-from actionlint 1.7.12, provided in baseline/. These portions retain the
-following upstream license. The original source tree is preserved in baseline/.
+This project includes logic, built-in metadata, help text, and test expectations
+derived from actionlint 1.7.12 and now maintained independently. These portions
+retain the following upstream license. The project-maintained data is stored in
+data/builtin.json and the complete upstream test corpus in tests/fixtures/upstream/.
+
+The original source snapshot can be recovered from this repository's commit
+6cc9345163a37394cb88b94be4f58550c3585326 with:
+  git archive 6cc9345163a37394cb88b94be4f58550c3585326 baseline
+The original baseline tree hash is 77e94406357b47372929b4614abd3848cd1c761a.
+Upstream source: https://github.com/rhysd/actionlint/tree/v1.7.12
 
 the MIT License
 
@@ -27,8 +34,9 @@ MoonBit dependencies are fetched by moon and retain their own licenses:
   moonbitlang/async 0.22.5       Apache-2.0
   moonbit-community/yaml 0.0.10  MIT
 
-scripts/timezones.json contains the timezone names exported from Go 1.25's
-bundled IANA timezone database. It contains names only, not transition data.
+The timezones table in data/builtin.json contains the timezone names exported
+from Go 1.25's bundled IANA timezone database. It contains names only, not
+transition data.
 
 internal/model/quote_unicode.mbt contains Go Unicode 15.0.0 IsPrint ranges
 exported by scripts/generate_quote_unicode.go.

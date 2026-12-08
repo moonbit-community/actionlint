@@ -8,6 +8,9 @@ This corpus was migrated intact from actionlint 1.7.12 in this repository:
 - Original corpus: 598 files, including hidden files, empty `.out` files, and
   `realworld/dataset.zip` (retained as an archive).
 
+The archive's SHA-256 is
+`1163bcf6b5a96f5d4afc4de8f17bcd4cea5efb7d74db3a1e7c3ecdb6960a7417`.
+
 The upstream MIT license is preserved in [THIRD_PARTY_NOTICES](../../../THIRD_PARTY_NOTICES).
 The original source can be recovered with
 `git archive 6cc9345163a37394cb88b94be4f58550c3585326 baseline` or from
