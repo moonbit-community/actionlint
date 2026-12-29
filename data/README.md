@@ -22,9 +22,9 @@ handling. Pyflakes rules are excluded, as they were before migration.
 To maintain the data:
 
 1. Edit `data/builtin.json`, preserving intentional ordering and existing schema.
-2. Run `make generate-data` with Node.js 22 or later.
+2. Run `make generate-data`.
 3. Review both the JSON and generated MoonBit diff.
-4. Run `make check`, `node --test scripts/generate_builtin_data.test.mjs`,
+4. Run `make check`, `moon run --target native scripts/generate_builtin_data_test.mbtx`,
    `ACTIONLINT_REQUIRE_CHECKERS=1 make test`, and `make cli-test`.
 
 The generator reads local JSON only, checks required fields and top-level types,

@@ -1,0 +1,362 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+suberror TestError {
+  TestError(String)
+}
+
+///|
+#derive(Eq)
+struct FileSnapshot {
+  path : String
+  content : String
+  mtime_sec : Int64
+  mtime_nanos : Int32
+}
+
+///|
+struct RunOutput {
+  code : Int32
+  stderr : String
+}
+
+///|
+async fn find_root_upwards(start : String) -> String? {
+  let mut dir = @path.Path(start).normalize()
+  for ;; {
+    if @fs.exists(dir.join(@path.Path("data/builtin.json")).to_string()) &&
+      @fs.exists(
+        dir.join(@path.Path("scripts/generate_builtin_data.mbtx")).to_string(),
+      ) {
+      return Some(dir.to_string())
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      return None
+    }
+    dir = parent
+  }
+}
+
+///|
+async fn resolve_root() -> String {
+  let cwd = @fs.realpath(".")
+  if find_root_upwards(cwd) is Some(root) {
+    return root
+  }
+  let args = @env.args()
+  if args.length() > 0 {
+    let exe = args[0]
+    if exe.find("/_build/") is Some(idx) {
+      let base = exe[:idx].to_owned()
+      if find_root_upwards(base) is Some(root) {
+        return root
+      }
+    }
+  }
+  raise TestError("Could not locate project root")
+}
+
+///|
+async fn build_generator(root : String) -> String {
+  let res = @process.run(
+    "moon",
+    [
+      "run", "--build-only", "--target", "native", "scripts/generate_builtin_data.mbtx",
+    ],
+    cwd=root,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    raise TestError(
+      "failed to build generator: \{res.stderr_text()}\{res.stdout_text()}",
+    )
+  }
+  let info = @json.parse(res.stdout_text())
+  guard info is { "artifacts_path": [String(artifact), ..], .. } else {
+    raise TestError("moon did not report generator artifact path")
+  }
+  artifact
+}
+
+///|
+async fn create_project(root : String) -> String {
+  let directory = @fs.tmpdir(prefix="actionlint-data-")
+  let files = [
+    "scripts/generate_builtin_data.mbtx", "data/builtin.json", "internal/data/builtin_data.mbt",
+  ]
+  for rel in files {
+    let dst = @path.Path(directory).join(@path.Path(rel))
+    @fs.mkdir(dst.dirname().to_string(), recursive=true, allow_existing=true)
+    let src = @path.Path(root).join(@path.Path(rel)).to_string()
+    @fs.write_text(dst.to_string(), @fs.read_text(src))
+  }
+  directory
+}
+
+///|
+async fn run_generator(
+  artifact : String,
+  directory : String,
+  args : Array[String],
+) -> RunOutput {
+  // Running outside the project root must still resolve local inputs correctly.
+  let cwd = @path.Path(directory).join(@path.Path("data")).to_string()
+  let res = @process.run(artifact, args, cwd~, stdout=Collect, stderr=Collect, accepted_exit_code=_ => {
+    true
+  })
+  { code: res.exit_code, stderr: res.stderr_text(), }
+}
+
+///|
+async fn collect_files(
+  base : String,
+  rel : String,
+  out : Array[String],
+) -> Unit {
+  let dir = if rel.is_empty() {
+    base
+  } else {
+    @path.Path(base).join(@path.Path(rel)).to_string()
+  }
+  let entries = @fs.readdir(dir, include_hidden=true, sort=true)
+  for entry in entries {
+    let child_rel = if rel.is_empty() { entry } else { "\{rel}/\{entry}" }
+    let full = @path.Path(base).join(@path.Path(child_rel)).to_string()
+    match @fs.kind(full) {
+      Directory => collect_files(base, child_rel, out)
+      Regular => out.push(child_rel)
+      _ => ()
+    }
+  }
+}
+
+///|
+async fn snapshot(directory : String) -> Array[FileSnapshot] {
+  let paths : Array[String] = []
+  collect_files(directory, "", paths)
+  paths.sort()
+  let result : Array[FileSnapshot] = []
+  for rel in paths {
+    let full = @path.Path(directory).join(@path.Path(rel)).to_string()
+    let ts = @fs.mtime(full)
+    result.push({
+      path: rel,
+      content: @fs.read_text(full),
+      mtime_sec: ts.sec(),
+      mtime_nanos: ts.subsec_nanos(),
+    })
+  }
+  result
+}
+
+///|
+fn assert_snapshots_equal(
+  actual : Array[FileSnapshot],
+  expected : Array[FileSnapshot],
+  msg : String,
+) -> Unit raise TestError {
+  if actual != expected {
+    raise TestError(msg)
+  }
+}
+
+///|
+async fn check_without_writing(
+  artifact : String,
+  directory : String,
+  expect_success : Bool,
+) -> RunOutput {
+  let before = snapshot(directory)
+  let result = run_generator(artifact, directory, ["--check"])
+  let expected_code = if expect_success { 0 } else { 1 }
+  if result.code != expected_code {
+    raise TestError(
+      "expected exit code \{expected_code}, got \{result.code}: \{result.stderr}",
+    )
+  }
+  let after = snapshot(directory)
+  assert_snapshots_equal(after, before, "--check must not write any files")
+  result
+}
+
+///|
+fn clone_object(map : Map[String, Json]) -> Map[String, Json] {
+  let out : Map[String, Json] = Map([])
+  for k, v in map {
+    out[k] = v
+  }
+  out
+}
+
+///|
+async fn test_deterministic(root : String, artifact : String) -> Unit {
+  let directory = create_project(root)
+  defer @fs.remove(directory, recursive=true, allow_missing=true)
+  let path = @path.Path(directory)
+    .join(@path.Path("internal/data/builtin_data.mbt"))
+    .to_string()
+  let original = @fs.read_text(path)
+  for _ in 0..<2 {
+    let result = run_generator(artifact, directory, [])
+    if result.code != 0 {
+      raise TestError(
+        "expected generation to succeed, got \{result.code}: \{result.stderr}",
+      )
+    }
+    if @fs.read_text(path) != original {
+      raise TestError("generated output differs from committed artifact")
+    }
+  }
+  ignore(check_without_writing(artifact, directory, true))
+}
+
+///|
+async fn test_check_rejects_stale_and_missing(
+  root : String,
+  artifact : String,
+) -> Unit {
+  let directory = create_project(root)
+  defer @fs.remove(directory, recursive=true, allow_missing=true)
+  let path = @path.Path(directory)
+    .join(@path.Path("internal/data/builtin_data.mbt"))
+    .to_string()
+  @fs.write_text(path, "stale artifact\n")
+  let stale_res = check_without_writing(artifact, directory, false)
+  if !stale_res.stderr.contains("missing or stale") {
+    raise TestError(
+      "expected stderr to mention 'missing or stale', got: \{stale_res.stderr}",
+    )
+  }
+  @fs.remove(path)
+  let missing_res = check_without_writing(artifact, directory, false)
+  if !missing_res.stderr.contains("missing or stale") {
+    raise TestError(
+      "expected stderr to mention 'missing or stale', got: \{missing_res.stderr}",
+    )
+  }
+}
+
+///|
+async fn test_invalid_inputs(
+  root : String,
+  artifact : String,
+  source : Map[String, Json],
+) -> Unit {
+  let directory = create_project(root)
+  defer @fs.remove(directory, recursive=true, allow_missing=true)
+  let path = @path.Path(directory)
+    .join(@path.Path("data/builtin.json"))
+    .to_string()
+  let invalid : Array[String] = ["{", "null", "[]", "\"invalid\""]
+  for field, value in source {
+    let missing = clone_object(source)
+    missing.remove(field)
+    invalid.push(Json::object(missing).stringify())
+
+    let wrong_type = clone_object(source)
+    wrong_type[field] = match value {
+      Array(_) => Json::empty_object()
+      _ => Json::array([])
+    }
+    invalid.push(Json::object(wrong_type).stringify())
+
+    let null_field = clone_object(source)
+    null_field[field] = Json::null()
+    invalid.push(Json::object(null_field).stringify())
+
+    if value is Array(_) {
+      let bad_elem = clone_object(source)
+      bad_elem[field] = Json::array([Json::number(1.0)])
+      invalid.push(Json::object(bad_elem).stringify())
+    }
+  }
+  for input in invalid {
+    @fs.write_text(path, input)
+    ignore(check_without_writing(artifact, directory, false))
+  }
+  let before = snapshot(directory)
+  let res = run_generator(artifact, directory, [])
+  if res.code != 1 {
+    raise TestError("expected exit code 1 for invalid data, got \{res.code}")
+  }
+  assert_snapshots_equal(
+    snapshot(directory),
+    before,
+    "invalid data must also prevent generation",
+  )
+}
+
+///|
+async fn run_all() -> Unit {
+  let root = resolve_root()
+  let source_raw = @fs.read_text(
+    @path.Path(root).join(@path.Path("data/builtin.json")).to_string(),
+  )
+  guard @json.parse(source_raw) is Object(source) else {
+    raise TestError("data/builtin.json must be a JSON object")
+  }
+  let artifact = build_generator(root)
+  let tests : Array[(String, async () -> Unit)] = [
+    (
+      "generation is deterministic and matches the committed artifact",
+      async fn() { test_deterministic(root, artifact) },
+    ),
+    (
+      "--check rejects stale and missing artifacts without modifying files",
+      async fn() { test_check_rejects_stale_and_missing(root, artifact) },
+    ),
+    (
+      "invalid JSON, missing fields and invalid top-level types fail without writing",
+      async fn() { test_invalid_inputs(root, artifact, source) },
+    ),
+  ]
+  let mut passed = 0
+  let mut failed = 0
+  for entry in tests {
+    let (name, body) = entry
+    try {
+      body()
+      passed += 1
+      @stdio.stdout.text.write("PASS \{name}\n")
+    } catch {
+      TestError(msg) => {
+        failed += 1
+        @stdio.stderr.text.write("FAIL \{name}: \{msg}\n")
+      }
+      err => {
+        failed += 1
+        @stdio.stderr.text.write("FAIL \{name}: \{err}\n")
+      }
+    }
+  }
+  @stdio.stdout.text.write("\{passed} passed, \{failed} failed\n")
+  if failed > 0 {
+    @env.exit(1)
+  }
+}
+
+///|
+fn main {
+  run_all() catch {
+    TestError(msg) => {
+      @stdio.stderr.text.write(msg + "\n")
+      @env.exit(1)
+    }
+    err => {
+      @stdio.stderr.text.write("\{err}\n")
+      @env.exit(1)
+    }
+  }
+}
