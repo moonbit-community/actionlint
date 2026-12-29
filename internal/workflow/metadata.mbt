@@ -1,7 +1,7 @@
 ///|
-pub struct MetadataCache {
-  priv actions : Map[String, @model.Node?]
-  priv workflows : Map[String, @model.Node?]
+struct MetadataCache {
+  actions : Map[String, @model.Node?]
+  workflows : Map[String, @model.Node?]
 }
 
 ///|

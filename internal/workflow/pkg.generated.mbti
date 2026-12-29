@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/actionlint/internal/workflow"
 
 import {
@@ -18,9 +18,7 @@ pub async fn resolve_checker(String) -> String?
 // Errors
 
 // Types and methods
-pub struct MetadataCache {
-  // private fields
-}
+type MetadataCache
 
 // Type aliases
 

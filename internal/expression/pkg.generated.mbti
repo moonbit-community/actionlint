@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/actionlint/internal/expression"
 
 import {
@@ -66,9 +66,7 @@ pub fn ExprType::not_equal(Self, Self) -> Bool
 #deprecated
 pub fn ExprType::to_repr(Self) -> @debug.Repr
 
-pub struct UntrustedChecker {
-  // private fields
-}
+type UntrustedChecker
 
 // Type aliases
 
