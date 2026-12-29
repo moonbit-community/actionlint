@@ -1,5 +1,5 @@
 ///|
-async fn main {
+fn main {
   let status = @cli.run_cli(@env.args())
   @env.exit(status)
 }

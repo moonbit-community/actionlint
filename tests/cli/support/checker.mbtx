@@ -7,7 +7,7 @@ import {
 ---
 
 ///|
-async fn main {
+fn main {
   let args = @env.args()
   let program = args[0]
   if program == "pyflakes" || program.has_suffix("/pyflakes") {

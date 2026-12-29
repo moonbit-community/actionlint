@@ -319,7 +319,7 @@ async fn run_fixture(suite : String, index : String) -> Int32 {
 }
 
 ///|
-async fn main {
+fn main {
   match @env.args()[:] {
     [_, "input", file, index] => {
       guard load_fixture(file, index) is { "source": String(source), .. } else {
