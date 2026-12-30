@@ -7,10 +7,10 @@ import {
   "moonbit-community/actionlint/internal/model",
   "moonbit-community/actionlint/internal/project",
   "moonbit-community/actionlint/internal/yaml",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/env",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/string",
   "moonbitlang/core/encoding/utf8",
 }

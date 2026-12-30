@@ -6,8 +6,8 @@ import {
   "moonbit-community/actionlint/internal/project",
   "moonbit-community/actionlint/internal/template",
   "moonbit-community/actionlint/internal/workflow",
-  "moonbitlang/async",
+  "moonbitlang/core/async",
   "moonbitlang/core/env",
-  "moonbitlang/async/fs",
-  "moonbitlang/async/stdio",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
 }

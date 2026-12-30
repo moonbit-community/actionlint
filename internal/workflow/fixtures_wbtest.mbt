@@ -41,7 +41,7 @@ fn matches_expected_diagnostics(
 ///|
 async test "upstream workflow fixtures" {
   let differences = @json.parse(
-    @fs.read_file("tests/fixtures/upstream/differences.json").text(),
+    @fs.read_text("tests/fixtures/upstream/differences.json"),
   )
   let results : Array[Json] = []
   let mut failed = 0
@@ -53,7 +53,7 @@ async test "upstream workflow fixtures" {
         continue
       }
       let path = root + "/" + filename
-      let source = @fs.read_file(path).text()
+      let source = @fs.read_text(path)
       let config = @config.Config::{ labels: [], variables: None, paths: [], }
       let shellcheck = if filename.contains("shellcheck") {
         find_executable("shellcheck")
@@ -89,8 +89,7 @@ async test "upstream workflow fixtures" {
         (if filename.has_suffix(".yaml") { 5 } else { 4 })].to_owned() +
         ".out"
       let expected = if @fs.exists(golden) {
-        @fs.read_file(golden)
-        .text()
+        @fs.read_text(golden)
         .split("\n")
         .filter(s => s != "")
         .map(s => s.to_owned())
@@ -142,7 +141,7 @@ async test "upstream workflow fixtures" {
       )
     }
   }
-  @fs.write_file(
+  @fs.write_text(
     "_build/compatibility-" + test_backend() + ".json",
     Json::array(results).stringify(),
   )
@@ -165,7 +164,7 @@ async test "upstream project fixtures" {
     }
     let config_file = project + "/actionlint.yaml"
     let config = if @fs.exists(config_file) {
-      @config.parse_config(@fs.read_file(config_file).text())
+      @config.parse_config(@fs.read_text(config_file))
     } else {
       { labels: [], variables: None, paths: [], }
     }
@@ -176,7 +175,7 @@ async test "upstream project fixtures" {
     let cache = metadata_cache()
     for file in files {
       let errors = lint_source(
-        @fs.read_file(file).text(),
+        @fs.read_text(file),
         config,
         cache,
         Some(project),
@@ -193,8 +192,7 @@ async test "upstream project fixtures" {
         }
       }
     }
-    let expected = @fs.read_file(project + ".out")
-      .text()
+    let expected = @fs.read_text(project + ".out")
       .split("\n")
       .filter(s => s != "")
       .map(s => s.to_owned())
@@ -212,7 +210,7 @@ async test "upstream project fixtures" {
       }),
     )
   }
-  @fs.write_file(
+  @fs.write_text(
     "_build/projects-" + test_backend() + ".json",
     Json::array(results).stringify(),
   )

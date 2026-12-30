@@ -99,14 +99,23 @@ pub async fn collect_workflows(dir : String, files : Array[String]) -> Unit {
 }
 
 ///|
-#warnings("-alert_internal")
 pub fn file_error(error : Error, path : String) -> String {
-  match error {
-    @os_error.OSError(code, ..) =>
-      (if code == 21 { "read " } else { "open " }) +
-      path +
-      ": " +
-      @os_error.errno_to_string(code).to_lower()
-    _ => error.to_string()
+  let inner = match error {
+    @io.ReaderError::TransportError(inner, ..) => inner
+    @io.WriterError::TransportError(inner, ..) => inner
+    _ => error
+  }
+  match inner {
+    @os_error.OsError(_, raw_code~, context~) as os_err => {
+      let message = os_err
+        .to_string()
+        .strip_prefix(context + ": ")
+        .map(s => s.to_owned())
+        .unwrap_or(os_err.to_string())
+        .to_lower()
+      (if raw_code == 21 { "read " } else { "open " }) + path + ": " + message
+    }
+    @io.ReaderError::MalformedText => "read " + path + ": invalid utf-8"
+    _ => inner.to_string()
   }
 }

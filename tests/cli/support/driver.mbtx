@@ -1,9 +1,9 @@
 ---
 import {
-  "moonbitlang/async@0.22.5",
-  "moonbitlang/async@0.22.5/fs",
-  "moonbitlang/async@0.22.5/process",
-  "moonbitlang/async@0.22.5/stdio",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/encoding/hex",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
@@ -44,7 +44,7 @@ struct Output {
 
 ///|
 async fn load_fixture(file : String, index : String) -> Json {
-  let fixtures = @fs.read_file(file).json()
+  let fixtures = @json.parse(@fs.read_text(file))
   guard fixtures is Array(cases) &&
     cases.get(@string.parse_int(index)) is Some(case) else {
     raise FixtureError("unknown fixture \{file} at index \{index}")
@@ -58,17 +58,20 @@ async fn build_artifact(
   target : String,
   entry : String,
 ) -> String {
-  let (code, stdout, stderr) = @process.collect_output(
+  let result = @process.run(
     "moon",
     ["run", "--build-only", "--target", target, entry],
     cwd=root,
+    stdout=Collect,
+    stderr=Collect,
   )
-  if code != 0 {
+  if result.exit_code != 0 {
     raise FixtureError(
-      "could not build \{entry} for \{target}: \{stderr.text()}\{stdout.text()}",
+      "could not build \{entry} for \{target}: \{result.stderr_text()}\{result.stdout_text()}",
     )
   }
-  guard stdout.json() is { "artifacts_path": [String(artifact), ..], .. } else {
+  guard @json.parse(result.stdout_text())
+    is { "artifacts_path": [String(artifact), ..], .. } else {
     raise FixtureError("Moon did not report an artifact for \{entry}")
   }
   artifact
@@ -83,26 +86,42 @@ async fn invoke(
   env : Map[String, String],
 ) -> Output {
   @async.with_timeout(30_000, () => {
+    let mut code : Int32 = 0
+    let mut stdout = b""
+    let mut stderr = b""
     @async.with_task_group(group => {
-      let (reader, writer) = @process.write_to_process()
+      let child = @process.spawn(
+        group,
+        command[0],
+        command[1:].to_owned() + args,
+        cwd~,
+        stdin=FeedFromParent,
+        stdout=Collect,
+        stderr=Collect,
+        extra_env=env,
+      )
       group.spawn_bg(() => {
-        defer writer.close()
+        defer child.stdin.close()
         if input is Some(text) {
           // Argument errors can close stdin before the workflow has been read.
-          writer.write(text) catch {
+          child.stdin.text.write(text) catch {
             _ => ()
           }
         }
       })
-      let (code, stdout, stderr) = @process.collect_output(
-        command[0],
-        command[1:].to_owned() + args,
-        cwd~,
-        stdin=reader,
-        extra_env=env,
-      )
-      { code, stdout: stdout.binary(), stderr: stderr.binary(), }
+      let stdout_task = group.spawn(() => {
+        defer child.stdout.close()
+        child.stdout.read_all()
+      })
+      let stderr_task = group.spawn(() => {
+        defer child.stderr.close()
+        child.stderr.read_all()
+      })
+      code = child.wait()
+      stdout = stdout_task.wait()
+      stderr = stderr_task.wait()
     })
+    { code, stdout, stderr }
   })
 }
 
@@ -113,9 +132,9 @@ async fn write_project_file(
   content : String,
 ) -> Unit {
   if file.rev_find("/") is Some(end) {
-    @fs.mkdir("\{project}/\{file[:end]}", recursive=true, allow_exist=true)
+    @fs.mkdir("\{project}/\{file[:end]}", recursive=true, allow_existing=true)
   }
-  @fs.write_file(project + "/" + file, content)
+  @fs.write_text(project + "/" + file, content)
 }
 
 ///|
@@ -127,8 +146,8 @@ async fn prepare_project(
   @fs.mkdir(project + "/.git")
   @fs.mkdir(project + "/.github/workflows", recursive=true)
   if fixture.project == Some("cli") {
-    let valid = @fs.read_file("fixtures/valid.yaml").text()
-    let invalid = @fs.read_file("fixtures/invalid.yaml").text()
+    let valid = @fs.read_text("fixtures/valid.yaml")
+    let invalid = @fs.read_text("fixtures/invalid.yaml")
     @fs.mkdir(project + "/empty")
     @fs.mkdir(project + "/outside")
     write_project_file(project, ".github/workflows/ok.yaml", valid)
@@ -159,23 +178,23 @@ async fn configure_checkers(
   let artifact = build_artifact(
     root, "native", "tests/cli/support/checker.mbtx",
   )
-  let executable = @fs.read_file(artifact)
+  let executable = @fs.read_binary(artifact)
   if fixture.checker is Some(config) {
     guard config is { "path": String(path), .. } else {
       raise FixtureError("mock checker is missing its executable path")
     }
-    @fs.write_file(project + "/" + path, executable, permission=0o755)
-    @fs.write_file(project + "/.actionlint-checker.json", config)
+    @fs.write_binary(project + "/" + path, executable[:], permission=0o755)
+    @fs.write_text(project + "/.actionlint-checker.json", config.stringify())
   }
   if check_pyflakes {
     let mock_bin = project + "/mock-bin"
     let pyflakes = mock_bin + "/pyflakes"
     let marker = project + "/pyflakes-called"
     @fs.mkdir(mock_bin)
-    @fs.write_file(pyflakes, executable, permission=0o755)
+    @fs.write_binary(pyflakes, executable[:], permission=0o755)
     env["ACTIONLINT_TEST_PYFLAKES_MARKER"] = marker
     let probe = invoke([pyflakes], [], project, None, env)
-    if probe.code != 1 || @fs.read_file(marker).text() != "called" {
+    if probe.code != 1 || @fs.read_text(marker) != "called" {
       raise FixtureError(
         "mock Pyflakes executable did not record its invocation",
       )
@@ -197,9 +216,9 @@ async fn init_config(
 ) -> Output {
   let path = project + "/.github/actionlint.yaml"
   let first = invoke(command, ["-init-config"], project, None, env)
-  let before = @fs.read_file(path).binary()
+  let before = @fs.read_binary(path)
   let again = invoke(command, ["-init-config"], project, None, env)
-  let preserved = before == @fs.read_file(path).binary()
+  let preserved = before == @fs.read_binary(path)
   let first_stdout = @utf8.decode(first.stdout[:], ignore_bom=true)
   let again_stdout = @utf8.decode(again.stdout[:], ignore_bom=true)
   let config = @utf8.decode(before[:], ignore_bom=true)
@@ -251,8 +270,8 @@ async fn run_fixture(suite : String, index : String) -> Int32 {
   } else {
     ["moonrun", artifact]
   }
-  let project = @fs.tmpdir(prefix="actionlint-testcli-")
-  defer @fs.rmdir(project, recursive=true)
+  let project = @fs.realpath(@fs.tmpdir(prefix="actionlint-testcli-"))
+  defer @fs.remove(project, recursive=true)
   let files = fixture.files.unwrap_or({})
   prepare_project(fixture, project, files)
   let env = fixture.env.unwrap_or({})
@@ -307,14 +326,14 @@ async fn run_fixture(suite : String, index : String) -> Int32 {
       result
     }
   }
-  @stdio.stdout.write(
+  @stdio.stdout.text.write(
     render_output(
       output.stdout,
       project,
       fixture.stdout_encoding == Some("hex"),
     ),
   )
-  @stdio.stderr.write(render_output(output.stderr, project, false))
+  @stdio.stderr.text.write(render_output(output.stderr, project, false))
   output.code
 }
 
@@ -325,7 +344,7 @@ fn main {
       guard load_fixture(file, index) is { "source": String(source), .. } else {
         raise FixtureError("expected fixture source")
       }
-      @stdio.stdout.write(source)
+      @stdio.stdout.text.write(source)
     }
     [_, "run", suite, index] => @env.exit(run_fixture(suite, index))
     _ => raise FixtureError("expected input FILE INDEX or run SUITE INDEX")

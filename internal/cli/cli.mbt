@@ -132,27 +132,27 @@ fn parse_arguments(argv : Array[String]) -> CliOptions raise @model.CliError {
 pub async fn run_cli(argv : Array[String]) -> Int32 {
   let opts = parse_arguments(argv) catch {
     CliError(message) => {
-      @stdio.stderr.write(message + "\n" + usage())
+      @stdio.stderr.text.write(message + "\n" + usage())
       return 2
     }
   }
   if opts.help {
-    @stdio.stderr.write(usage())
+    @stdio.stderr.text.write(usage())
     return 0
   }
   if opts.version {
-    @stdio.stdout.write(
+    @stdio.stdout.text.write(
       "0.0.1\nMoonBit port based on actionlint 1.7.12 (Pyflakes integration removed)\nbuilt with MoonBit for native/wasm\n",
     )
     return 0
   }
   run_linter(opts) catch {
     @model.CliError(message) => {
-      @stdio.stderr.write(message + "\n")
+      @stdio.stderr.text.write(message + "\n")
       3
     }
     error => {
-      @stdio.stderr.write(error.to_string() + "\n")
+      @stdio.stderr.text.write(error.to_string() + "\n")
       3
     }
   }
@@ -209,7 +209,7 @@ async fn run_linter(opts : CliOptions) -> Int32 {
     @env.get_env_var("NO_COLOR").unwrap_or("") == "" &&
     (opts.color || @env.get_env_var("TERM").unwrap_or("") != "dumb")
   if opts.debug {
-    @stdio.stderr.write("[Linter] Create a Linter instance (MoonBit)\n")
+    @stdio.stderr.text.write("[Linter] Create a Linter instance (MoonBit)\n")
   }
   let diagnostics = StringBuilder()
   for file in files {
@@ -220,14 +220,14 @@ async fn run_linter(opts : CliOptions) -> Int32 {
       @project.path_relative(file, @env.current_dir().unwrap_or("."))
     }
     if opts.verbose || opts.debug {
-      @stdio.stderr.write(
+      @stdio.stderr.text.write(
         if stdin_ {
           "verbose: Reading the input from stdin\n"
         } else {
           "verbose: Reading \{filename}\n"
         },
       )
-      @stdio.stderr.write("verbose: Linting \{filename}\n")
+      @stdio.stderr.text.write("verbose: Linting \{filename}\n")
     }
     let project = if stdin_ &&
       (opts.stdin_filename == "<stdin>" || !@fs.exists(opts.stdin_filename)) {
@@ -240,9 +240,9 @@ async fn run_linter(opts : CliOptions) -> Int32 {
       None => @config.load_config("", project)
     }
     let source = if stdin_ {
-      @stdio.stdin.read_all().text()
+      @stdio.stdin.text.read_all()
     } else {
-      @fs.read_file(file).text() catch {
+      @fs.read_text(file) catch {
         error =>
           raise @model.CliError(
             "could not read \{@model.quote(file)}: " +
@@ -268,14 +268,14 @@ async fn run_linter(opts : CliOptions) -> Int32 {
       shellcheck_name=opts.shellcheck,
     )
     if opts.verbose || opts.debug {
-      @stdio.stderr.write(log_output.to_string())
+      @stdio.stderr.text.write(log_output.to_string())
     }
     let filtered = errors.filter(error => {
       !ignores.iter().any(regex => regex.execute(error.message) is Some(_)) &&
       !config.ignored(filename, error.message, project)
     })
     if opts.verbose || opts.debug {
-      @stdio.stderr.write(
+      @stdio.stderr.text.write(
         "verbose: Found total \{filtered.length()} errors in \{@async.now() - started} ms for \{filename}\n",
       )
     }
@@ -295,7 +295,7 @@ async fn run_linter(opts : CliOptions) -> Int32 {
       }
     }
   }
-  @stdio.stdout.write(diagnostics.to_string())
+  @stdio.stdout.text.write(diagnostics.to_string())
   if opts.format != "" {
     let extra_kinds = []
     if shellcheck is Some(_) {
@@ -306,7 +306,7 @@ async fn run_linter(opts : CliOptions) -> Int32 {
       Json::array(fields),
       extra_kinds~,
     )
-    @stdio.stdout.write(output)
+    @stdio.stdout.write(output[:])
     if error is Some(message) && files.length() > 1 {
       raise @model.CliError(message)
     }
@@ -335,7 +335,9 @@ async fn generate_default_config() -> Int32 {
     }
   }
   let path = @project.path_join(project, ".github/actionlint.yaml")
-  @fs.write_file(path, @config.default_config)
-  @stdio.stdout.write("Config file was generated at \{@model.quote(path)}\n")
+  @fs.write_text(path, @config.default_config)
+  @stdio.stdout.text.write(
+    "Config file was generated at \{@model.quote(path)}\n",
+  )
   0
 }
