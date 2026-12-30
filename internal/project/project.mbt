@@ -115,6 +115,7 @@ pub fn file_error(error : Error, path : String) -> String {
         .to_lower()
       (if raw_code == 21 { "read " } else { "open " }) + path + ": " + message
     }
-    _ => error.to_string()
+    @io.ReaderError::MalformedText => "read " + path + ": invalid utf-8"
+    _ => inner.to_string()
   }
 }
