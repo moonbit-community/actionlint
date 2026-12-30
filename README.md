@@ -95,17 +95,17 @@ corresponding path glob. Invalid patterns return exit code `3`.
 ## Validation
 
 The Markdown CLI tests require a MoonBit toolchain with `moon testcli`.
-The remaining validation scripts run on Node.js 22 or later.
+The remaining validation scripts are standalone MoonBit `.mbtx` scripts.
 
 ```sh
 make check
-node --test scripts/generate_builtin_data.test.mjs
+moon run --target native scripts/generate_builtin_data_test.mbtx
 moon info
 moon fmt --check
 ACTIONLINT_REQUIRE_CHECKERS=1 make test
 make cli-test
 bin/actionlint
-node scripts/audit_reachability.mjs
+moon run --target native scripts/audit_reachability.mbtx
 ```
 
 Pull requests, pushes to `main`, and manual Mooncakes publishes use the same
@@ -255,7 +255,7 @@ Built-in tables are maintained in [data/builtin.json](data/builtin.json),
 including action metadata, expression contexts, runner labels, branding names,
 and timezone names. To update them, edit the JSON, run `make generate-data`,
 review the source and generated diffs, then run `make check` and the tests above.
-`scripts/generate_builtin_data.mjs` reads only this local JSON and deterministically
+`scripts/generate_builtin_data.mbtx` reads only this local JSON and deterministically
 generates the committed `internal/data/builtin_data.mbt`. Ordinary builds use the
 committed output. `make check-data` checks for invalid data or missing/stale
 output without writing files; `make check` includes it, so CI and pre-publish

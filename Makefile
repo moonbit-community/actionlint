@@ -13,10 +13,10 @@ wasm:
 	cp _build/wasm/release/build/actionlint.wasm bin/actionlint.wasm
 
 generate-data:
-	node scripts/generate_builtin_data.mjs
+	moon run --target native scripts/generate_builtin_data.mbtx
 
 check-data:
-	node scripts/generate_builtin_data.mjs --check
+	moon run --target native scripts/generate_builtin_data.mbtx -- --check
 
 check: check-data
 	moon check --target native --deny-warn

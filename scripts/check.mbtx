@@ -1,0 +1,78 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+}
+----
+
+///|
+fn format_field(value : Json?) -> String {
+  match value {
+    None | Some(Null) => ""
+    Some(String(s)) => s
+    Some(other) => other.stringify()
+  }
+}
+
+///|
+fn first_500(s : StringView) -> StringView {
+  if s.length() <= 500 {
+    s
+  } else {
+    s[:500]
+  }
+}
+
+///|
+fn main {
+  let args : Array[String] = ["check", "--frozen", "--output-json"]
+  for arg in @env.args()[1:] {
+    args.push(arg)
+  }
+  let res = @process.run("moon", args, stdout=Collect, stderr=Collect, accepted_exit_code=_ => {
+    true
+  })
+  let log = res.stdout_text() + res.stderr_text()
+  @fs.mkdir("_build", recursive=true, allow_existing=true)
+  @fs.write_text("_build/check.log", log)
+  let counts : Map[String, Int32] = Map([])
+  for raw_line in log.split("\n") {
+    let line = raw_line.strip_suffix("\r").unwrap_or(raw_line)
+    let parsed : Json? = Some(@json.parse(line)) catch { _ => None }
+    match parsed {
+      Some(Object(diagnostic)) => {
+        let level = format_field(diagnostic.get("level"))
+        counts[level] = counts.get(level).unwrap_or(0) + 1
+        if level == "error" {
+          let loc = match diagnostic.get("loc") {
+            Some(Null) | None => format_field(diagnostic.get("location"))
+            other => format_field(other)
+          }
+          let message = format_field(diagnostic.get("message"))
+          @stdio.stdout.text.write("\{loc} \{message}\n")
+        }
+      }
+      _ =>
+        if line.contains("Error:") || line.contains("Finished.") {
+          @stdio.stdout.text.write(first_500(line))
+          @stdio.stdout.text.write("\n")
+        }
+    }
+  }
+  let summary = StringBuilder()
+  summary.write_char('{')
+  let mut first = true
+  for level, count in counts {
+    if !first {
+      summary.write_string(", ")
+    }
+    first = false
+    summary.write_string("'\{level}': \{count}")
+  }
+  summary.write_string("}\n")
+  @stdio.stdout.text.write(summary.to_string())
+  @env.exit(res.exit_code)
+}

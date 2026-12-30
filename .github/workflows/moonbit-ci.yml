@@ -17,10 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
       - name: Install MoonBit
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
@@ -35,9 +31,7 @@ jobs:
           shellcheck --version
 
       - name: Show tool versions
-        run: |
-          moon version --all
-          node --version
+        run: moon version --all
 
       - run: moon update
 
@@ -67,7 +61,7 @@ jobs:
         run: bin/actionlint
 
       - name: Check production function reachability
-        run: node scripts/audit_reachability.mjs
+        run: moon run --target native scripts/audit_reachability.mbtx
 
       - name: Upload regression reports on failure
         if: failure()

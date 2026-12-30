@@ -1,0 +1,481 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+suberror AuditError {
+  AuditError(String)
+}
+
+///|
+struct FnInfo {
+  key : String
+  path : String
+  start : Int32
+  end : Int32
+  name : String
+  position : String
+  is_public : Bool
+}
+
+///|
+async fn find_root_upwards(start : String) -> String? {
+  let mut dir = @path.Path(start).normalize()
+  for ;; {
+    if @fs.exists(dir.join(@path.Path("moon.mod")).to_string()) &&
+      @fs.exists(dir.join(@path.Path("main.mbt")).to_string()) {
+      return Some(dir.to_string())
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      return None
+    }
+    dir = parent
+  }
+}
+
+///|
+async fn resolve_root() -> String {
+  let cwd = @fs.realpath(".")
+  if find_root_upwards(cwd) is Some(root) {
+    return root
+  }
+  let args = @env.args()
+  if args.length() > 0 {
+    let exe = args[0]
+    if exe.find("/_build/") is Some(idx) {
+      let base = exe[:idx].to_owned()
+      if find_root_upwards(base) is Some(root) {
+        return root
+      }
+    }
+  }
+  raise AuditError("Could not locate project root containing moon.mod")
+}
+
+///|
+async fn run_moon(args : Array[String], cwd : String) -> String {
+  let res = @process.run("moon", args, cwd~, stdout=Collect, stderr=Collect, accepted_exit_code=_ => {
+    true
+  })
+  let stderr = res.stderr_binary()
+  if !stderr.is_empty() {
+    @stdio.stderr.write(stderr[:])
+  }
+  if res.exit_code != 0 {
+    raise AuditError("moon exited with status \{res.exit_code}")
+  }
+  res.stdout_text()
+}
+
+///|
+async fn ide(root : String, target : String, args : Array[String]) -> Json {
+  let full_args : Array[String] = ["ide"]
+  for arg in args {
+    full_args.push(arg)
+  }
+  full_args.push("--json")
+  full_args.push("--no-check")
+  full_args.push("--target")
+  full_args.push(target)
+  @json.parse(run_moon(full_args, root))
+}
+
+///|
+fn is_word_code_unit(u : UInt16) -> Bool {
+  let c = u.to_int()
+  (c >= 'A'.to_int() && c <= 'Z'.to_int()) ||
+  (c >= 'a'.to_int() && c <= 'z'.to_int()) ||
+  (c >= '0'.to_int() && c <= '9'.to_int()) ||
+  c == '_'.to_int()
+}
+
+///|
+fn has_fn_keyword(text : String) -> Bool {
+  let units = text.code_units()
+  let len = units.length()
+  let f_code = 'f'.to_int().to_uint16()
+  let n_code = 'n'.to_int().to_uint16()
+  for i = 0; i + 1 < len; i = i + 1 {
+    if units[i] == f_code && units[i + 1] == n_code {
+      let before_ok = i == 0 || !is_word_code_unit(units[i - 1])
+      let after_ok = i + 2 == len || !is_word_code_unit(units[i + 2])
+      if before_ok && after_ok {
+        return true
+      }
+    }
+  }
+  false
+}
+
+///|
+fn parse_leading_int(s : String) -> Int32? {
+  let mut end = 0
+  let units = s.code_units()
+  while end < units.length() {
+    let c = units[end].to_int()
+    if c >= '0'.to_int() && c <= '9'.to_int() {
+      end += 1
+    } else {
+      break
+    }
+  }
+  if end == 0 {
+    return None
+  }
+  Some(@string.parse_int(s[:end])) catch {
+    _ => None
+  }
+}
+
+///|
+fn resolve_path(root : String, p : String) -> String {
+  @path.Path(root).join(@path.Path(p)).normalize().to_string()
+}
+
+///|
+async fn make_audit_dir(root : String, target : String) -> String {
+  let build_dir = @path.Path(root).join(@path.Path("_build")).to_string()
+  @fs.mkdir(build_dir, recursive=true, allow_existing=true)
+  let base_ts = @env.now()
+  for attempt in 0..<1000 {
+    let candidate = @path.Path(build_dir)
+      .join(@path.Path("audit-\{target}-\{base_ts}-\{attempt}"))
+      .to_string()
+    if !@fs.exists(candidate) {
+      @fs.mkdir(candidate)
+      return candidate
+    }
+  }
+  raise AuditError("Could not create temporary audit directory in _build")
+}
+
+///|
+async fn production_functions(
+  root : String,
+  target : String,
+) -> Map[String, Array[FnInfo]] {
+  // gen-symbols writes into its working directory. Keep each audit's output private.
+  let directory = make_audit_dir(root, target)
+  defer @fs.remove(directory, recursive=true, allow_missing=true)
+  ignore(
+    run_moon(
+      ["ide", "gen-symbols", "--no-check", "--target", target],
+      directory,
+    ),
+  )
+  let symbols = @fs.read_text(
+    @path.Path(directory).join(@path.Path("symbols.jsonl")).to_string(),
+  )
+
+  let files : Map[String, Array[FnInfo]] = Map([])
+  let sources : Map[String, Array[String]] = Map([])
+  let trimmed = symbols.trim_end()
+  if trimmed.is_empty() {
+    return files
+  }
+  for row in trimmed.split("\n") {
+    if row.is_empty() {
+      continue
+    }
+    guard @json.parse(row)
+      is {
+        "pkg": String(pkg),
+        "path": String(sym_path),
+        "tag": String(tag),
+        "range": [Number(start_d, ..), _, Number(end_d, ..), ..],
+        "name_range": [Number(line_d, ..), Number(col_d, ..), ..],
+        "kind": Array(kind_arr),
+        ..
+      } else {
+      continue
+    }
+    if pkg != "moonbit-community/actionlint" &&
+      !pkg.has_prefix("moonbit-community/actionlint/") {
+      continue
+    }
+    if sym_path.has_suffix("_test.mbt") ||
+      sym_path.has_suffix("_wbtest.mbt") ||
+      sym_path.has_suffix(".mbt.md") {
+      continue
+    }
+    if tag != "0x1000" && tag != "0x1001" {
+      continue
+    }
+    let full_path = resolve_path(root, sym_path)
+    let start = start_d.to_int()
+    let end = end_d.to_int()
+    let line = line_d.to_int()
+    let column = col_d.to_int()
+    let lines = match sources.get(full_path) {
+      Some(cached) => cached
+      None => {
+        let loaded = @fs.read_text(full_path)
+          .split("\n")
+          .map(fn(s) { s.to_owned() })
+          .collect()
+        sources[full_path] = loaded
+        loaded
+      }
+    }
+    // Generated derive and extend methods have no source function declaration.
+    let slice_start = if start > 0 { start - 1 } else { 0 }
+    let slice_end = if line <= lines.length() { line } else { lines.length() }
+    let header = StringBuilder()
+    for i = slice_start; i < slice_end; i = i + 1 {
+      if i > slice_start {
+        header.write_char('\n')
+      }
+      header.write_string(lines[i])
+    }
+    if !has_fn_keyword(header.to_string()) {
+      continue
+    }
+    let name_parts : Array[String] = []
+    for i = 1; i < kind_arr.length(); i = i + 1 {
+      if kind_arr[i] is String(part) {
+        name_parts.push(part)
+      }
+    }
+    let name = name_parts.join("::")
+    let key = Json::array([
+      Json::string(sym_path),
+      Json::number(line.to_double()),
+      Json::number(column.to_double()),
+      Json::string(name),
+    ]).stringify()
+    let info : FnInfo = {
+      key,
+      path: full_path,
+      start,
+      end,
+      name,
+      position: "\{line}:\{column}",
+      is_public: tag == "0x1001",
+    }
+    match files.get(full_path) {
+      Some(list) => list.push(info)
+      None => files[full_path] = [info]
+    }
+  }
+  files
+}
+
+///|
+async fn audit(
+  root : String,
+  target : String,
+) -> (Map[String, FnInfo], Map[String, Unit]) {
+  ignore(run_moon(["check", "--target", target], root))
+  let files = production_functions(root, target)
+  let main_path = resolve_path(root, "main.mbt")
+  let main_fn : FnInfo = match files.get(main_path) {
+    Some(fns) => {
+      let mut found : FnInfo? = None
+      for f in fns {
+        if f.name == "main" {
+          found = Some(f)
+          break
+        }
+      }
+      match found {
+        Some(f) => f
+        None =>
+          raise AuditError(
+            "MoonBit did not report the \{target} CLI entry point",
+          )
+      }
+    }
+    None =>
+      raise AuditError("MoonBit did not report the \{target} CLI entry point")
+  }
+  let roots : Map[String, Unit] = Map([])
+  let active : Map[String, FnInfo] = Map([])
+  let callees : Map[String, Map[String, Unit]] = Map([])
+  roots[main_fn.key] = ()
+  active[main_fn.key] = main_fn
+
+  fn record(fn_key : String, refs : Array[Json]) -> Unit {
+    for ref_json in refs {
+      guard ref_json is Object(obj) else { continue }
+      if obj.get("is_test") is Some(True) {
+        continue
+      }
+      guard obj.get("range") is Some(String(range_str)) else { continue }
+      guard obj.get("path") is Some(String(ref_path)) else { continue }
+      guard parse_leading_int(range_str) is Some(line) else { continue }
+      let resolved = resolve_path(root, ref_path)
+      let mut caller_key : String? = None
+      if files.get(resolved) is Some(fns) {
+        for f in fns {
+          if f.start <= line && line <= f.end {
+            caller_key = Some(f.key)
+            break
+          }
+        }
+      }
+      match caller_key {
+        Some(ck) =>
+          match callees.get(ck) {
+            Some(set) => set[fn_key] = ()
+            None => {
+              let set : Map[String, Unit] = Map([])
+              set[fn_key] = ()
+              callees[ck] = set
+            }
+          }
+        None =>
+          // Initializers and trait implementations can run without a direct caller.
+          roots[fn_key] = ()
+      }
+    }
+  }
+
+  let codelens_tasks : Array[async () -> Unit] = []
+  for file_path, functions in files {
+    let fp = file_path
+    let fns = functions
+    codelens_tasks.push(async fn() {
+      let locations : Map[String, FnInfo] = Map([])
+      for f in fns {
+        locations[f.position] = f
+      }
+      if ide(root, target, ["codelens", fp]) is Array(lenses) {
+        for lens in lenses {
+          guard lens
+            is {
+              "command": {
+                "command": String("moonbit.action.goToLocations"),
+                "arguments": [_, String(position), Array(refs), ..],
+                ..
+              },
+              ..
+            } else {
+            continue
+          }
+          let pos = match position.split_once("-") {
+            Some((head, _)) => head.to_owned()
+            None => position
+          }
+          if locations.get(pos) is Some(fn_info) {
+            // CodeLens reports only declarations active on this target.
+            active[fn_info.key] = fn_info
+            record(fn_info.key, refs)
+          }
+        }
+      }
+    })
+  }
+  ignore(@async.all(codelens_tasks, max_concurrency=4))
+
+  let ref_tasks : Array[async () -> Unit] = []
+  for _, fn_info in active {
+    if fn_info.is_public {
+      let info = fn_info
+      ref_tasks.push(async fn() {
+        let loc = "\{info.path}:\{info.position}"
+        if ide(root, target, ["find-references", "--loc", loc]) is Array(refs) {
+          record(info.key, refs)
+        }
+      })
+    }
+  }
+  ignore(@async.all(ref_tasks, max_concurrency=4))
+
+  let live : Map[String, Unit] = Map([])
+  let queue : Array[String] = []
+  for k, _ in roots {
+    if !live.contains(k) {
+      live[k] = ()
+      queue.push(k)
+    }
+  }
+  let mut head = 0
+  while head < queue.length() {
+    let cur = queue[head]
+    head += 1
+    if callees.get(cur) is Some(nexts) {
+      for callee, _ in nexts {
+        if !live.contains(callee) {
+          live[callee] = ()
+          queue.push(callee)
+        }
+      }
+    }
+  }
+  (active, live)
+}
+
+///|
+fn relative_display(root : String, full_path : String) -> String {
+  let rel = @path.Path(full_path).relative(base=@path.Path(root)) catch {
+    _ => @path.Path(full_path)
+  }
+  rel.to_string()
+}
+
+///|
+async fn run_audit() -> Unit {
+  let root = resolve_root()
+  let declared : Map[String, FnInfo] = Map([])
+  let reachable : Map[String, Unit] = Map([])
+  for target in ["wasm", "native"] {
+    let (active, live) = audit(root, target)
+    for k, info in active {
+      declared[k] = info
+    }
+    for k, _ in live {
+      reachable[k] = ()
+    }
+  }
+  let dead : Array[FnInfo] = []
+  for k, info in declared {
+    if !reachable.contains(k) {
+      dead.push(info)
+    }
+  }
+  dead.sort_by(fn(a, b) {
+    let c1 = a.path.compare(b.path)
+    if c1 != 0 {
+      return c1
+    }
+    let c2 = a.start.compare(b.start)
+    if c2 != 0 {
+      return c2
+    }
+    a.name.compare(b.name)
+  })
+  for info in dead {
+    let rel = relative_display(root, info.path)
+    @stdio.stdout.text.write("\{rel}:\{info.start}: unreachable \{info.name}\n")
+  }
+  @stdio.stdout.text.write(
+    "\{dead.length()} unreachable production functions\n",
+  )
+  if !dead.is_empty() {
+    @env.exit(1)
+  }
+}
+
+///|
+fn main {
+  run_audit() catch {
+    AuditError(msg) => {
+      @stdio.stderr.text.write(msg + "\n")
+      @env.exit(1)
+    }
+    err => {
+      @stdio.stderr.text.write("\{err}\n")
+      @env.exit(1)
+    }
+  }
+}

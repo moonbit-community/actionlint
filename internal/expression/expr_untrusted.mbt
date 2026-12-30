@@ -1,9 +1,9 @@
 ///|
-pub struct UntrustedChecker {
-  priv mut candidates : Array[String]
-  priv mut start : Int32
-  priv mut filtering : Bool
-  priv mut safe_calls : Int32
+struct UntrustedChecker {
+  mut candidates : Array[String]
+  mut start : Int32
+  mut filtering : Bool
+  mut safe_calls : Int32
 }
 
 ///|
