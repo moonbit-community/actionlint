@@ -34,7 +34,7 @@ cat workflow.yml | ./bin/actionlint -stdin-filename workflow.yml -
 
 Use `make native` / `make wasm` to build the corresponding release artifact
 separately. The wasm artifact uses the host interfaces provided by
-`moonbitlang/async` and requires `moonrun`; it cannot run directly in a browser.
+`moonbitlang/core/async` and requires `moonrun`; it cannot run directly in a browser.
 
 ## Features
 

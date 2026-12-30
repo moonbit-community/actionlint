@@ -173,7 +173,7 @@ pub async fn load_config(explicit : String, project : String?) -> Config {
   if path == "" {
     return { labels: [], variables: None, paths: [], }
   }
-  let source = @fs.read_file(path).text() catch {
+  let source = @fs.read_text(path) catch {
     error =>
       raise @model.CliError(
         "could not read config file \{@model.quote(path)}: " +

@@ -122,20 +122,39 @@ async fn run_checker(
     }
     (path, words[1:].to_owned() + args)
   }
-  let (code, stdout, stderr) = @async.with_task_group(group => {
-    let (reader, writer) = @process.write_to_process()
+  let mut code : Int32 = 0
+  let mut result = ""
+  let mut stderr = ""
+  @async.with_task_group(group => {
+    let child = @process.spawn(
+      group,
+      executable,
+      arguments,
+      stdin=FeedFromParent,
+      stdout=Collect,
+      stderr=Collect,
+    )
     group.spawn_bg(() => {
-      defer writer.close()
-      writer.write(input) catch {
+      defer child.stdin.close()
+      child.stdin.text.write(input) catch {
         _ => ()
       }
     })
-    @process.collect_output(executable, arguments, stdin=reader)
+    let stdout_task = group.spawn(() => {
+      defer child.stdout.close()
+      child.stdout.text.read_all()
+    })
+    let stderr_task = group.spawn(() => {
+      defer child.stderr.close()
+      child.stderr.text.read_all()
+    })
+    code = child.wait()
+    result = stdout_task.wait()
+    stderr = stderr_task.wait()
   })
-  let result = stdout.text()
   if code != 0 && result == "" {
     raise @model.CliError(
-      "\{command} exited with status \{code} but stdout was empty. stderr: \{@model.quote(stderr.text())}",
+      "\{command} exited with status \{code} but stdout was empty. stderr: \{@model.quote(stderr)}",
     )
   }
   result

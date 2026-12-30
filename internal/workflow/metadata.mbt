@@ -63,7 +63,7 @@ async fn MetadataCache::load(
               "could not read reusable workflow file for \{@model.quote(uses.value)}: open \{path}: no such file or directory",
             )
           } else {
-            let source = @fs.read_file(path).text()
+            let source = @fs.read_text(path)
             let parse_check = @model.Check::{ errors: [], }
             if @yaml.parse_yaml(source, parse_check, aliases=false)
               is Some(root) {
@@ -143,7 +143,7 @@ async fn MetadataCache::load(
               }
               let parse_check = @model.Check::{ errors: [], }
               if @yaml.parse_yaml(
-                  @fs.read_file(file).text(),
+                  @fs.read_text(file),
                   parse_check,
                   aliases=false,
                 )

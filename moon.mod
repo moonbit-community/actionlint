@@ -26,6 +26,5 @@ preferred_target = "wasm"
 description = "An independently maintained GitHub Actions linter in MoonBit for native and wasm"
 
 import {
-  "moonbitlang/async@0.22.5",
   "moonbit-community/yaml@0.0.10",
 }

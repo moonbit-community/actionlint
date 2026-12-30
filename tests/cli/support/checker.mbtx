@@ -1,8 +1,9 @@
 ---
 import {
-  "moonbitlang/async@0.22.5/fs",
-  "moonbitlang/async@0.22.5/stdio",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
+  "moonbitlang/core/json",
 }
 ---
 
@@ -14,25 +15,25 @@ fn main {
     guard @env.get_env_var("ACTIONLINT_TEST_PYFLAKES_MARKER") is Some(marker) else {
       abort("mock Pyflakes marker is missing")
     }
-    @fs.write_file(marker, "called")
-    @stdio.stdout.write("<stdin>:1:1: unexpected Pyflakes invocation\n")
+    @fs.write_text(marker, "called")
+    @stdio.stdout.text.write("<stdin>:1:1: unexpected Pyflakes invocation\n")
     @env.exit(1)
   }
-  let config = @fs.read_file(".actionlint-checker.json").json()
+  let config = @json.parse(@fs.read_text(".actionlint-checker.json"))
   match config {
     { "kind": String("shellcheck-arguments"), .. } => {
       assert_eq(args[1], "shell argument")
       assert_eq(args[args.length() - 1], "-")
-      assert_true(@stdio.stdin.read_all().text().contains("echo"))
+      assert_true(@stdio.stdin.text.read_all().contains("echo"))
       let diagnostic =
         #|[{"code":2086,"level":"info","line":2,"column":6,"message":"Double quote to prevent globbing and word splitting."}]
-      @stdio.stdout.write(diagnostic + "\n")
+      @stdio.stdout.text.write(diagnostic + "\n")
       @env.exit(1)
     }
     { "kind": String("pyflakes-arguments"), .. } => {
       assert_eq(args[1], "python argument")
       ignore(@stdio.stdin.read_all())
-      @stdio.stderr.write("<stdin>:1:1: undefined name 'missing'\n")
+      @stdio.stderr.text.write("<stdin>:1:1: undefined name 'missing'\n")
       @env.exit(1)
     }
     {
@@ -42,8 +43,8 @@ fn main {
       ..
     } => {
       ignore(@stdio.stdin.read_all())
-      @stdio.stdout.write(stdout)
-      @stdio.stderr.write(stderr)
+      @stdio.stdout.text.write(stdout)
+      @stdio.stderr.text.write(stderr)
       @env.exit(code.to_int())
     }
     _ => abort("invalid mock checker configuration")
